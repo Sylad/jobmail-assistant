@@ -9,6 +9,7 @@
   ],
   "precisions": [
     "2026-12-02 00 h 35 (lead) : page /tri-perso, colonne d'environ 500 px sur un écran de 2000 px. Règle interface-utilisable : à partir de 840 px, volets côte à côte — Rendez-vous, Virements, Relevés en colonnes ou en grille, cartes plus compactes.",
-    "2026-12-02 00 h 36 (Sylvain) : « sachant que là mon écran j'utilise chrome sur 50% de la largeur de mon écran, j'aurais put être de plus mauvaise fois et l''affiché en full screen (ahhh le samsung G9, que du bonheur) » → écran Samsung G9 (5120 × 1440) : contrôler aussi à 2560 px (demi-écran) et 5120 px (plein écran) ; les colonnes se multiplient, elles ne s'étirent pas (lignes lisibles), et la hauteur de 1440 px tient sans défilement inutile."
+    "2026-12-02 00 h 36 (Sylvain) : « sachant que là mon écran j'utilise chrome sur 50% de la largeur de mon écran, j'aurais put être de plus mauvaise fois et l''affiché en full screen (ahhh le samsung G9, que du bonheur) » → écran Samsung G9 (5120 × 1440) : contrôler aussi à 2560 px (demi-écran) et 5120 px (plein écran) ; les colonnes se multiplient, elles ne s'étirent pas (lignes lisibles), et la hauteur de 1440 px tient sans défilement inutile.",
+    "2026-12-02 00 h 37 (Sylvain) : « pas la peine de se prendre la tête avec les écrans ultra larges. chrome est sur 50% de l'écran par ce que l'autre moité est dédié à Claude code. Juste un peu de responsivité, ou d'organisation pour utiliser la place dispo, ca pourrais être pas mal » → remplace la précision de 00 h 36 : pas de cible ultra-large ; utiliser la largeur disponible d'une fenêtre ordinaire (≈ 2000-2560 px ici, 1280 px aussi), contrôle aux largeurs habituelles."
   ]
 }
