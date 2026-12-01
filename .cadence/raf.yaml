@@ -279,6 +279,8 @@ lots:
     notes:
       - { date: 2026-12-01, text: "01-12 21 h 30, Sylvain : organismes à reconnaître = La Banque Postale (compte courant, livret A, LDD, CEL, PEL), Sofinco, Cofidis, Floa, plus l'avis de virement France Travail. À vérifier à la revue ; sinon correction." }
       - { date: 2026-12-01, text: "01-12 21 h 35 : ajouter Carrefour (Banque) aux organismes à reconnaître." }
+    review: { date: 2026-12-01, verdict: "non-conforme revue de code 01-12 : 5 majeurs (France Travail non reconnu, filet santé troué, montants dans l'objet d'un rendez-vous, mail bloquant, public: absent) — tmp/lead/revue-L25.md", commit: eec4f37f78b49414e771558fab91a089b43acce8 }
+    ux: { date: 2026-12-01, verdict: "non-conforme revue UX 01-12 : 2 majeurs (retour en haut et focus perdu après « Marquer comme traité » ; erreur Ollama sans remède, en anglais) + mineurs — tmp/lead/ux-L25.md" }
 acknowledged:
   - { sha: 2451f61971a86025ad35b3fc833393a169f87b47, subject: "plan: visible: true sur les lots « Revue UX — » (règle raf check de cadence L271)", date: 2026-10-23, reason: "plan seul : pose visible: true sur les revues UX, cite un lot du dépôt cadence" }
   - { sha: 0e0502c8025fe78d3c5953d7940013fede6a736d, subject: "config: la documentation suit le code (docs.sync) et l'étude de cas du projet est déclarée (docs.articles) — outillage cadence, lead 24-10", date: 2026-10-24, reason: "réglage d'outillage cadence (docs.sync, docs.articles), pas un lot du projet — lead 24-10" }
