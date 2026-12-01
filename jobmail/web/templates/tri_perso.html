@@ -29,7 +29,7 @@
   {%- if item.kind == 'rdv' -%}
     rendez-vous « {{ item.objet }} »{% if item.rdv_date %} du {{ item.rdv_date | format_weekday_day }}{% endif %}
   {%- elif item.kind == 'virement' -%}
-    virement {{ item.organisme }} {% if item.rdv_date %}du {{ item.rdv_date | format_weekday_day }}{% else %}{{ item.objet }}, mail du {{ item.mail_date | format_day }}{% endif %}
+    virement {{ item.organisme }} {% if item.rdv_date %}du {{ item.rdv_date | format_weekday_day }}{% else %}{{ item.objet }} (mail du {{ item.mail_date | format_day }}){% endif %}
   {%- else -%}
     relevé {{ item.organisme }} du {{ item.mail_date | format_day }}
   {%- endif -%}
@@ -209,7 +209,7 @@
 
   {# Message de confirmation : toujours présent (zone live vide), rempli après une action. #}
   <div class="perso-toast" id="perso-statut" tabindex="-1"{% if not flash %} hidden{% endif %}>
-    <p role="status" class="perso-toast-text" data-perso-status>{% if flash %}{{ item_name(flash.item) | capitalize_first }} {{ 'marqué comme traité' if flash.traite else 'remis à traiter' }}.{% endif %}</p>
+    <p role="status" class="perso-toast-text" data-perso-status>{% if flash %}{{ item_name(flash.item) | capitalize_first }}{% if flash.item.kind == 'virement' and not flash.item.rdv_date %} :{% endif %} {{ 'marqué comme traité' if flash.traite else 'remis à traiter' }}.{% endif %}</p>
     {% if flash %}
     <div class="perso-toast-actions">
       <form method="post" action="/tri-perso/{{ flash.item.id }}/traite" class="perso-form">

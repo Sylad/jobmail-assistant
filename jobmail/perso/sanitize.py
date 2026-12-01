@@ -31,23 +31,37 @@ _AMOUNT = re.compile(
     r"(?:[-+]?\d[\d\s.,]*\s*(?:€|eur\b|euros?\b))|(?:(?:€|\beur(?:os?)?\b)\s*[-+]?\d[\d\s.,]*)",
     re.IGNORECASE,
 )
-# Un nombre après un mot d'argent (« prêt de 15000 », « Montant 999,99 ») : le mot reste,
-# le nombre part.
+# Un nombre après un mot d'argent, avec ou sans mot de liaison (« prêt de 15000 », « Montant
+# 999,99 », « Mensualité 350 », « Facture 89.90 ») : le mot reste, le nombre et la liaison
+# partent. Une heure (« 14h30 », « 14 h »), une date (« 12/12/2026 », « du 12 décembre ») et un
+# numéro de rue (« 12 rue… ») restent.
+_MONTHS = (
+    r"(?:janv(?:ier)?|f[ée]vr(?:ier)?|mars|avr(?:il)?|mai|juin|juil(?:let)?|ao[uû]t|"
+    r"sept(?:embre|\.)|oct(?:obre)?|nov(?:embre)?|d[ée]c(?:embre)?)(?!\w)"
+)
 _MONEY_WORD = re.compile(
-    r"(\b(?:montants?|soldes?|sommes?|prix|total|co[uû]t|mensualit[ée]s?|[ée]ch[ée]ances?|pr[êe]ts?|"
-    r"cr[ée]dits?|emprunts?|financements?|capital|versements?|virements?|paiements?|"
-    r"remboursements?|d[ée]couvert|frais|loyers?|allocations?|indemnit[ée]s?)\b"
-    r"(?:\s*(?:de|du|d['’]un|d['’]une|:|=|à|a|n°)\s*)?)[-+]?\d[\d\s.,]*\d|"
+    r"(\b(?:montants?|soldes?|sommes?|prix|total|totaux|co[uû]ts?|mensualit[ée]s?|[ée]ch[ée]ances?|"
+    r"pr[êe]ts?|cr[ée]dits?|emprunts?|financements?|capital|versements?|virements?|paiements?|"
+    r"remboursements?|d[ée]couverts?|frais|loyers?|allocations?|indemnit[ée]s?|factures?|"
+    r"pr[ée]l[èe]vements?|cotisations?|acomptes?|arri[ée]r[ée]s?|impay[ée]s?|salaires?|primes?|"
+    r"tarifs?|devis|r[èe]glements?|avoirs?|dettes?|[ée]pargne|apports?|honoraires|pensions?|"
+    r"rentes?|retraits?|d[ée]p[ôo]ts?|cautions?|redevances?|int[ée]r[êe]ts?|d[ée]bits?|budgets?|"
+    r"plafonds?|taxes?|imp[ôo]ts?|amendes?|p[ée]nalit[ée]s?|agios|charges|d[ûu]s?)\b)"
+    r"\s*(?:(?:de|du|d['’]un|d['’]une|:|=|à|a|n°)\s*)?"
+    r"[-+]?\d+(?:[\s.]\d{3})*(?:[.,]\d{1,2})?"
+    r"(?![\d/hH:]|[.,-]\d|\s*(?:h\b|heures?\b|er\b|(?:" + _MONTHS + r")|"
+    r"(?:bis|ter)\b|,?\s*(?:rue|avenue|av\.|boulevard|bd|place|chemin|all[ée]e|impasse|route|quai|cours)\b))|"
     r"(?<=\s)[-+]?\d+(?:[\s.]\d{3})*,\d{2}\b",
     re.IGNORECASE,
 )
 # Identifiant après son mot (« Compte 12345 », « contrat n° AB-778 », « réf. 99A12 ») : un
-# mot qui contient un chiffre, ou une suite de tels mots.
+# mot qui contient un chiffre, ou une suite de tels mots ; une heure (« 14h30 », « 14:30 ») reste.
 _ID_WORD = re.compile(
     r"(\b(?:comptes?|contrats?|dossiers?|clients?|iban|bic|cartes?|r[ée]f[ée]rences?|r[ée]f\.?|"
     r"n°|num[ée]ros?|no\.|polices?|adh[ée]rents?|soci[ée]taires?|identifiants?|livrets?|"
     r"pr[êe]ts?|cr[ée]dits?)"
-    r"(?:\s*(?:n°|no\.?|num[ée]ro|:|#)\s*|\s+))[\w-]*\d[\w-]*(?:\s+[\w-]*\d[\w-]*)*",
+    r"(?:\s*(?:n°|no\.?|num[ée]ro|:|#)\s*|\s+))(?!\d{1,2}\s?(?:[hH]|:\d{2})(?:\s?\d{2})?\b)"
+    r"[\w-]*\d[\w-]*(?:\s+[\w-]*\d[\w-]*)*",
     re.IGNORECASE,
 )
 # IBAN français (FR + 25 caractères, par groupes de 4 ou d'un seul tenant) : le motif s'arrête
@@ -57,7 +71,7 @@ _IBAN = re.compile(r"\bFR\d{2}(?:\s?[0-9A-Z]{4}){5}\s?[0-9A-Z]{3}\b|\bFR\d{25}\b
 _LONG_NUMBER = re.compile(r"\d[\d\s-]{4,}\d")
 # Pour un objet : tout nombre de 4 chiffres ou plus, ou par milliers (« 15 000 »).
 _NUM_DATE = re.compile(r"\b\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4}\b")
-_BIG_NUMBER = re.compile(r"\b\d{1,3}(?:[\s.]\d{3})+\b|\b\d{4,}\b")
+_BIG_NUMBER = re.compile(r"\b\d{1,3}(?:[\s.,]\d{3})+\b|\b\d{4,}\b")
 _ORPHAN = re.compile(r"(?<!\w)(?:n°|no\.)\s*(?=[^\w\s]|$)", re.IGNORECASE)
 _TRAILING_LINK = re.compile(r"\s+(?:de|du|d['’]un|d['’]une|à|n°)$", re.IGNORECASE)
 _EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")

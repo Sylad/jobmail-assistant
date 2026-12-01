@@ -1814,12 +1814,20 @@ main.container:focus { outline: none; }
 /* L25 (revue UX m4) : avec le cinquième onglet « Tri », les onglets demandent ~317 px ; le
    logo (52 px) cède sa place sous 420 px de fenêtre, et sous 390 px onglets et gouttières se
    resserrent : une rangée de 345 px utiles (fenêtre de 360 px) à 405 px. Sous ~340 px utiles,
-   la barre passe sur deux rangées plutôt que de rogner un libellé (WCAG 1.4.10). */
+   L25 (revue UX b, n3) : sous 340 px de fenêtre, un cran de plus (marges de 6 px, gouttières
+   de 2 px, 1 px de marge intérieure) : les cinq onglets demandent ~283 px et tiennent sur une
+   rangée à 320 px (293 px utiles avec une barre de défilement de 15 px). Les cibles gardent
+   44 px. Plus étroit ou texte agrandi : deux rangées plutôt qu'un libellé rogné (WCAG 1.4.10). */
 @media (max-width: 419px) { .mobile-bar-brand { display: none; } }
 @media (max-width: 389px) {
   .mobile-bar { padding-left: 10px; padding-right: 10px; }
   .mobile-nav { gap: 3px; }
   .mobile-nav-item { padding: 4px 2px; }
+}
+@media (max-width: 339px) {
+  .mobile-bar { padding-left: 6px; padding-right: 6px; }
+  .mobile-nav { gap: 2px; }
+  .mobile-nav-item { padding: 4px 1px; }
 }
 /* Seuil en em : il suit la taille de police du navigateur (288 px à 16 px, 576 px à 32 px).
    Texte agrandi sur un écran étroit : une carte KPI par rangée, étiquettes entières. */

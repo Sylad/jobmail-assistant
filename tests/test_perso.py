@@ -604,6 +604,59 @@ def test_appointment_subject_keeps_no_amount_or_number(raw, expected):
     assert clean_subject(raw) == expected
 
 
+# Un nombre après un mot d'argent, sans devise ni « de » (revue L25-b, majeur A) : il part ;
+# une heure ou une date reste.
+
+@pytest.mark.parametrize("raw, expected", [
+    ("Mensualité 350", "Mensualité"),
+    ("Solde 350", "Solde"),
+    ("Facture 89.90", "Facture"),
+    ("échéance 120,50", "échéance"),
+    ("Remboursement 89", "Remboursement"),
+    ("Échéance 120", "Échéance"),
+    ("Versement 600 le 3", "Versement le 3"),
+    ("Signature 15,000", "Signature"),
+    ("Rendez-vous Sofinco : mensualité 350", "Rendez-vous Sofinco : mensualité"),
+    ("Prêt de 15 000 : signature", "Prêt : signature"),
+    ("Prélèvement -45", "Prélèvement"),
+    ("Virement 1 250,00 reçu", "Virement reçu"),
+    ("Cotisation 12,5", "Cotisation"),
+    ("Prime 300 et loyer 700", "Prime et loyer"),
+    ("Montant : 350, agence", "Montant, agence"),
+    ("Loyer 650 maison", "Loyer maison"),
+    ("Facture 80 décès", "Facture décès"),
+])
+def test_appointment_subject_keeps_no_bare_amount_after_a_money_word(raw, expected):
+    assert clean_subject(raw) == expected
+
+
+@pytest.mark.parametrize("raw", [
+    "Échéance 14h30",
+    "Virement 14 h 30",
+    "Loyer 650 à 14h30",
+    "Rendez-vous crédit 14:30",
+    "Rendez-vous prêt 14h30",
+    "Solde de tout compte 14h",
+    "Échéance du 12 décembre",
+    "Loyer 5 janvier à 9h",
+    "Facture 1er décembre",
+    "Rendez-vous à 14h30 le 12/12",
+])
+def test_appointment_subject_keeps_times_and_dates(raw):
+    expected = raw.replace("Loyer 650 à", "Loyer à")
+    assert clean_subject(raw) == expected
+
+
+def test_bare_amount_never_reaches_the_stored_appointment():
+    mail = _mail("Sofinco <rdv@sofinco.example>", "Rendez-vous Sofinco : mensualité 350")
+    item = build_item(mail, Classification(categorie="rendez_vous", sante=False, organisme="Sofinco",
+                                           objet="Rendez-vous Sofinco : mensualité 350",
+                                           date="2026-12-08", heure="14:30", lieu="Agence, solde 420"))
+    assert "350" not in " ".join(str(v) for v in item.values())
+    assert "420" not in " ".join(str(v) for v in item.values())
+    assert item["rdv_time"] == "14:30" and item["rdv_date"] == "2026-12-08"
+
+
 def test_iban_is_removed_without_eating_the_rest():
     assert clean_text("RDV conseiller FR76 3000 6000 0112 3456 7890 189 AGENCE PARIS") == "RDV conseiller AGENCE PARIS"
     assert clean_text("FR7630006000011234567890189, agence de Pau") == "agence de Pau"
@@ -803,3 +856,41 @@ def test_old_database_is_migrated(tmp_path):
         run_id = store.start_run(conn, started_at="x", classifier="y")
         store.finish_run(conn, run_id, "z", {"skipped": 2, "error_kind": "ollama"})
         assert store.last_run(conn)["skipped_count"] == 2
+
+
+# Message de confirmation d'un virement sans date (revue UX L25-b, n1) : on comprend que c'est
+# le virement qui est marqué, pas le mail.
+
+def test_undated_transfer_confirmation_names_the_transfer(client, settings, tmp_path):
+    mbox = tmp_path / "Inbox"
+    undated = dict(FRANCE_TRAVAIL, body="Un paiement sera effectué prochainement sur votre compte.\n")
+    _write(mbox, undated)
+    run_perso_sort(settings, [str(mbox)], classifier=CountingClassifier())
+    page = client.get("/tri-perso").text
+    assert "Virement France Travail annoncé (date non indiquée dans le mail)" in _text(page)
+    (item_id,) = re.findall(r'id="perso-(\d+)"', page)
+
+    def status(html: str) -> str:
+        return _text(re.search(r"<p role=\"status\"[^>]*>(.*?)</p>", html, re.S).group(1))
+
+    resp = client.post(f"/tri-perso/{item_id}/traite", data={"traite": "1"}, follow_redirects=False)
+    done = status(client.get(resp.headers["location"]).text)
+    assert re.fullmatch(r"Virement France Travail annoncé \(mail du \d{1,2}(?:er)? \S+ \d{4}\) : marqué comme traité\.", done), done
+    resp = client.post(f"/tri-perso/{item_id}/traite", data={"traite": "0"}, follow_redirects=False)
+    undone = status(client.get(resp.headers["location"]).text)
+    assert undone.endswith(") : remis à traiter.") and ", mail du" not in undone
+
+
+def test_dated_transfer_confirmation_is_unchanged(client, settings, tmp_path):
+    mbox = tmp_path / "Inbox"
+    _write(mbox, FRANCE_TRAVAIL)
+    run_perso_sort(settings, [str(mbox)], classifier=CountingClassifier())
+    (item_id,) = re.findall(r'id="perso-(\d+)"', client.get("/tri-perso").text)
+    resp = client.post(f"/tri-perso/{item_id}/traite", data={"traite": "1"}, follow_redirects=False)
+    html = client.get(resp.headers["location"]).text
+    assert "Virement France Travail du dimanche 3 janvier 2027 marqué comme traité." in _text(html)
+
+
+def _text(html: str) -> str:
+    """Texte visible, espaces réduits."""
+    return re.sub(r"\s+", " ", re.sub(r"<script.*?</script>|<[^>]+>", "", html, flags=re.S)).strip()

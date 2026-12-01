@@ -42,3 +42,16 @@ def test_footer_sentence_is_in_french():
     footer = re.search(r'<footer class="footer">(.*?)</footer>', html, re.S).group(1)
     assert "Privacy-first" not in footer
     assert "en local" in footer
+
+
+def test_phone_tabs_tighten_under_340px_to_stay_on_one_row_at_320px():
+    # L25 (revue UX b, n3) : mesuré au navigateur, les cinq onglets demandent ~283 px ; à
+    # 320 px de fenêtre (293 px utiles avec ces marges), « Plan » reste sur la première rangée.
+    block = re.search(r"@media \(max-width: 339px\) \{(.*?)\n\}", CSS, re.S)
+    assert block, "cran de la barre du haut sous 340 px absent"
+    body = block.group(1)
+    assert re.search(r"\.mobile-bar \{ padding-left: 6px; padding-right: 6px; \}", body)
+    assert re.search(r"\.mobile-nav \{ gap: 2px; \}", body)
+    assert re.search(r"\.mobile-nav-item \{ padding: 4px 1px; \}", body)
+    # Les cibles gardent 44 px (WCAG 2.5.5) : le cran ne touche ni min-width ni min-height.
+    assert "min-width" not in body and "min-height" not in body
