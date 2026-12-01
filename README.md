@@ -41,6 +41,9 @@ JobMail Assistant has two complementary workflows:
 2. **Nettoyeur de boîte** (mailbox cleaner) — scans old newsletters/promotional mails in dry-run,
    displays a reviewable report, then moves explicitly confirmed selections to a
    quarantine/trash folder without permanent deletion.
+3. **Tri perso** (personal sort, `/tri-perso`) — reads the same local Thunderbird
+   mailboxes and lets the **local** Ollama model spot appointments and « statement
+   available » mails from banks and credit bodies (see [Tri perso](#tri-perso)).
 
 Main capabilities:
 
@@ -51,7 +54,7 @@ Main capabilities:
 - Dry-run mode: reads and classifies locally, with no LLM provider instantiation.
 - SQLite storage: a single local DB file, no external server.
 - FastAPI/Jinja dashboard with a Vue 3 mini-app for interactive cleaner workflows.
-- CLI: `jobmail fetch | dry-run | watch | extract | serve | seed | classify`.
+- CLI: `jobmail fetch | dry-run | watch | extract | serve | seed | classify | perso`.
 
 ## How it works
 
@@ -127,6 +130,8 @@ open is fragile. The safer split is: JobMail decides, Thunderbird executes.
   after review.
 - `/cleaner/duplicates` detects Orange-to-Gmail forwarded duplicates by
   `Message-Id` and proposes only the redundant Orange copies.
+- `/tri-perso` (Tri perso) lists the appointments and bank statements found by
+  `jobmail perso` (see [Tri perso](#tri-perso)), each with « Marquer comme traité ».
 - `/nouveautes` (Nouveautés) is the changelog of what changed on screen, most
   recent first, with captures. A badge on the « Nouveautés » link counts the
   entries not seen yet (memory in the browser's `localStorage`, key
@@ -301,6 +306,33 @@ python -m jobmail dry-run
 python -m jobmail classify
 ```
 
+## Tri perso
+
+`python -m jobmail perso [--mbox PATH]… [--since-days N] [--limit N]` reads the
+Thunderbird MBOX files (`PERSO_MBOX_GLOBS`, comma-separated globs; empty = the
+`CLEANER_MBOX_GLOBS` boxes) with the existing incremental MBOX reader and asks the
+local model (`LLM_PROVIDER=ollama`, `OLLAMA_MODEL`) to sort each new mail into
+appointment, statement or other. Results show on `/tri-perso`.
+
+- **Local AI only**: with `LLM_PROVIDER=claude` or `openai` the command (exit 2)
+  and the classifier refuse to run; `mock` uses fixed demo rules, no AI. If
+  Ollama does not answer, nothing is read.
+- **Own cursor**: table `perso_mbox_state`, separate from the job `fetch` cursor;
+  each classified mail leaves only a SHA-256 fingerprint in `perso_seen`, so a
+  rerun (even after a Thunderbird compaction) adds no duplicate and does not call
+  the model again. A model failure stops the run, records the error (shown on the
+  page) and keeps the cursor on the last classified mail. `--since-days` (default
+  30, `0` = all) skips older mails; `--limit` classifies at most N new mails.
+- **What is kept** (`perso_items`): never the subject or body of a mail.
+  Appointment: date, time, place, subject, organisation; statement: « Relevé
+  disponible chez X » and the mail date, with digits, amounts and e-mail addresses
+  stripped. Health mails (forced by a local medical vocabulary, whatever the model
+  says): appointments only, subject replaced by « Rendez-vous santé », no
+  practitioner, no organisation, place dropped if it names anything medical.
+- **Calendar**: nothing is written to any calendar. Each dated appointment offers
+  `/tri-perso/{id}/agenda.ics` (RFC 5545, `VTIMEZONE` Europe/Paris, one hour by
+  default; all-day event when no time was found), to open in Google Agenda.
+
 ## Nettoyeur de boîte (mailbox cleaner)
 
 Open `/cleaner` in the dashboard to scan old promotional/newsletter mails from
@@ -468,6 +500,7 @@ jobmail/
 ├── mail/            # IMAP + Thunderbird + parser
 ├── filtering/       # local keyword rules (privacy-first)
 ├── extraction/      # LLMProvider + mock/local/cloud providers
+├── perso/           # Tri perso: local-only classifier, sanitizing, .ics, own cursor and tables
 ├── web/             # FastAPI + Jinja2 dashboard, Nouveautés (news.py), Plan de travail (plan_public.py)
 └── cli.py           # entry-point
 ```

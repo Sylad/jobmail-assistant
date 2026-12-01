@@ -58,6 +58,9 @@ from ..mail.parser import html_to_text, normalize_body
 from ..mail.sources import build_mbox_source, resolve_mbox_paths
 from ..models import OfferStatus
 from ..models import RawEmail
+from ..perso import store as perso_store
+from ..perso.classifier import CLOUD_PROVIDERS as PERSO_REFUSED_PROVIDERS
+from ..perso.ics import IcsEvent, build_ics
 from ..pipeline import run as run_pipeline
 from . import news as news_mod
 from . import plan_public
@@ -251,6 +254,8 @@ templates.env.globals["static_version"] = str(
     )
 )
 templates.env.filters["format_day"] = format_day
+# L25 : « 09:30 » → « 9 h 30 » (usage français) ; « 14:00 » → « 14 h 00 ».
+templates.env.filters["heure_fr"] = lambda v: f"{int(str(v)[:2])} h {str(v)[3:5]}" if v else ""
 
 _STATUS_FR = {"new": "Nouvelle", "interesting": "Intéressante", "ignored": "Ignorée", "replied": "Répondue"}
 # Filtre « statut » du tableau de bord : un statut connu, ou vide (le menu envoie status= pour « Tous »).
@@ -1270,6 +1275,68 @@ def create_app() -> FastAPI:
                 "provider": settings.llm_provider,
             },
         )
+
+    @app.get("/tri-perso", response_class=HTMLResponse)
+    def tri_perso(request: Request):
+        with connect(settings.db_path) as conn:
+            items = perso_store.list_items(conn)
+            last_run = perso_store.last_run(conn)
+        today = datetime.now().date().isoformat()
+        rdv = [i for i in items if i.kind == "rdv" and not i.traite]
+        releves = sorted(
+            (i for i in items if i.kind == "releve" and not i.traite),
+            key=lambda i: i.mail_date, reverse=True,
+        )
+        done = [i for i in items if i.traite]
+        provider = settings.llm_provider
+        if provider == "ollama":
+            classifier = f"Ollama · {settings.ollama_model}"
+        elif provider == "mock":
+            classifier = "les règles de démonstration, sans IA (LLM_PROVIDER=mock)"
+        else:
+            classifier = ""
+        return templates.TemplateResponse(
+            request,
+            "tri_perso.html",
+            {
+                "rdv": rdv,
+                "releves": releves,
+                "done": done,
+                "last_run": last_run,
+                "today": today,
+                "refused": provider in PERSO_REFUSED_PROVIDERS,
+                "classifier": classifier,
+                "provider": provider,
+                "imap_enabled": settings.imap_enabled,
+            },
+        )
+
+    @app.get("/tri-perso/{item_id}/agenda.ics")
+    def tri_perso_ics(item_id: int):
+        with connect(settings.db_path) as conn:
+            item = perso_store.get_item(conn, item_id)
+        if item is None or item.kind != "rdv" or not item.rdv_date:
+            raise HTTPException(status_code=404, detail="Aucun rendez-vous daté à cette adresse.")
+        summary = item.objet if not item.organisme else f"{item.objet} · {item.organisme}"
+        body = build_ics(IcsEvent(
+            uid=f"tri-perso-{item.id}-{item.rdv_date}@jobmail.local",
+            summary=summary,
+            day=item.rdv_date,
+            time=item.rdv_time,
+            location=item.lieu,
+        ))
+        return Response(
+            content=body.encode("utf-8"),
+            media_type="text/calendar; charset=utf-8",
+            headers={"Content-Disposition": f'attachment; filename="rendez-vous-{item.rdv_date}.ics"'},
+        )
+
+    @app.post("/tri-perso/{item_id}/traite")
+    def tri_perso_traite(item_id: int, traite: str = Form("1")):
+        with connect(settings.db_path) as conn:
+            if not perso_store.set_traite(conn, item_id, traite == "1"):
+                raise HTTPException(status_code=404, detail="Élément introuvable.")
+        return RedirectResponse(url="/tri-perso", status_code=303)
 
     @app.get("/api/status")
     def api_status():

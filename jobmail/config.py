@@ -22,6 +22,8 @@ class Settings(BaseSettings):
         "/mnt/c/Users/Sylvain Ladoire/AppData/Roaming/Thunderbird/Profiles/"
         "*.default*/Mail/pop.*/Inbox"
     )
+    # Tri perso (L25) : boîtes lues ; vide = les mêmes que le nettoyeur (CLEANER_MBOX_GLOBS).
+    perso_mbox_globs: str = ""
     cleaner_regex_rules_path: Path = Path("./data/cleaner-regex-rules.json")
     cleaner_backup_retention_days: int = 7
 
@@ -55,6 +57,11 @@ class Settings(BaseSettings):
     @property
     def cleaner_mbox_patterns(self) -> list[str]:
         return [part.strip() for part in self.cleaner_mbox_globs.split(",") if part.strip()]
+
+    @property
+    def perso_mbox_patterns(self) -> list[str]:
+        raw = self.perso_mbox_globs or self.cleaner_mbox_globs
+        return [part.strip() for part in raw.split(",") if part.strip()]
 
 
 _settings: Settings | None = None

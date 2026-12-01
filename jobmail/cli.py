@@ -44,14 +44,7 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("serve", help="Run the local web dashboard.")
     sub.add_parser("seed", help="Seed the DB with mock offers for demo.")
     sub.add_parser("classify", help="Re-classify cached emails (no LLM call unless new).")
-    link_parser = sub.add_parser(
-        "link-offers",
-        help="Fill offer_url from cached mail links without calling the LLM.",
-    )
-    link_parser.add_argument(
-        "--limit", type=int, default=None, metavar="N",
-        help="Process at most N offers.",
-    )
+    _add_tool_parsers(sub)
     watch_parser = sub.add_parser(
         "watch",
         help="Watch MBOX file(s) for changes and trigger incremental fetch on each new mail.",
@@ -126,6 +119,9 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.cmd == "extract":
         return _run_extract(settings, limit=args.limit, re_extract=args.re_extract)
+
+    if args.cmd == "perso":
+        return _run_perso(settings, paths=args.mbox, since_days=args.since_days, limit=args.limit)
 
     if args.cmd == "link-offers":
         return _run_link_offers(settings, limit=args.limit)
@@ -306,6 +302,73 @@ def _run_extract(settings, *, limit: int | None, re_extract: bool) -> int:
         if done % 5 == 0:
             print(f"  {done}/{len(rows)}")
     print(f"Done. extracted={done} failed={failed}")
+    return 0
+
+
+def _add_tool_parsers(sub) -> None:
+    """Sous-commandes hors du fil fetch/serve : link-offers, perso (L25)."""
+    _add_link_offers_parser(sub)
+    _add_perso_parser(sub)
+
+
+def _add_link_offers_parser(sub) -> None:
+    link_parser = sub.add_parser(
+        "link-offers",
+        help="Fill offer_url from cached mail links without calling the LLM.",
+    )
+    link_parser.add_argument(
+        "--limit", type=int, default=None, metavar="N",
+        help="Process at most N offers.",
+    )
+
+
+def _add_perso_parser(sub) -> None:
+    perso_parser = sub.add_parser(
+        "perso",
+        help="Tri perso : repère rendez-vous et relevés bancaires dans les boîtes Thunderbird (Ollama local).",
+    )
+    perso_parser.add_argument(
+        "--mbox", action="append", default=[], metavar="PATH",
+        help="Boîte MBOX à lire (répétable). Par défaut : PERSO_MBOX_GLOBS, sinon CLEANER_MBOX_GLOBS.",
+    )
+    perso_parser.add_argument(
+        "--since-days", type=int, default=30, metavar="N",
+        help="Ignore les mails reçus il y a plus de N jours (défaut 30 ; 0 = tous).",
+    )
+    perso_parser.add_argument(
+        "--limit", type=int, default=None, metavar="N",
+        help="Classe au plus N nouveaux mails (la suite au prochain tri).",
+    )
+
+
+def _run_perso(settings, *, paths: list[str], since_days: int, limit: int | None) -> int:
+    from .mail.sources import resolve_mbox_paths
+    from .perso.classifier import CloudProviderRefused, OllamaPersoClassifier, get_perso_classifier
+    from .perso.service import default_mbox_paths, run_perso_sort
+
+    try:
+        classifier = get_perso_classifier(settings)
+    except CloudProviderRefused as exc:
+        print(f"Refusé : {exc}")
+        return 2
+    if isinstance(classifier, OllamaPersoClassifier) and not classifier.available():
+        print(f"Ollama ne répond pas à {settings.ollama_base_url} : tri perso non lancé, rien n'a changé.")
+        return 2
+    mbox_paths = resolve_mbox_paths(paths) if paths else default_mbox_paths(settings)
+    if not mbox_paths:
+        print("Aucune boîte Thunderbird trouvée : renseigne PERSO_MBOX_GLOBS ou passe --mbox.")
+        return 1
+    print(f"Tri perso de {len(mbox_paths)} boîte(s) via {classifier.label}…")
+    stats = run_perso_sort(
+        settings, mbox_paths, classifier=classifier, since_days=since_days or None, limit=limit,
+    )
+    print(
+        f"Done. lus={stats.read} classés={stats.classified} "
+        f"rendez-vous={stats.rdv} relevés={stats.releve}"
+    )
+    if stats.error:
+        print(f"Interrompu : {stats.error}")
+        return 3
     return 0
 
 

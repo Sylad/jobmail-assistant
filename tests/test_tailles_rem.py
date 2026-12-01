@@ -59,7 +59,7 @@ def test_libelle_court_au_debut_du_nom_accessible():
         r'<span class="nav-label">([^<]+)</span>\s*<span class="nav-label-short" aria-hidden="true">([^<]+)</span>',
         bar,
     )
-    assert len(pairs) == 4
+    assert len(pairs) == 5  # L25 : Tri perso
     for full, short in pairs:
         assert full.startswith(short), (full, short)
 

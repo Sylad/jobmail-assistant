@@ -2291,3 +2291,49 @@ main.container:focus { outline: none; }
   .filters-fold .filter-form .btn,
   .filters-fold .chip-link { min-height: 44px; }
 }
+
+/* ═══════════════════════════════════════════
+   TRI PERSO (L25)
+   ═══════════════════════════════════════════ */
+.perso-page { max-width: 72ch; }
+.perso-source {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  margin: 0 0 16px;
+  color: var(--fg-mute);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+.perso-source i { color: var(--ok); flex-shrink: 0; }
+.perso-run {
+  margin: 0 0 18px;
+  padding: 10px 14px;
+  border-left: 3px solid var(--accent-light);
+  border-radius: var(--radius);
+  background: var(--accent-bg);
+  color: var(--fg);
+}
+.perso-page .news-error { margin-bottom: 18px; }
+.perso-empty-title { color: var(--fg); font-weight: 600; }
+.perso-cmd {
+  margin: 8px 0 0;
+  padding: 10px 12px;
+  border-radius: var(--radius);
+  background: var(--sidebar-bg);
+  color: var(--fg-2);
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  overflow-x: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.perso-what { margin: 0 0 6px; color: var(--fg); line-height: 1.5; overflow-wrap: anywhere; }
+.perso-past { color: var(--warn); font-weight: 600; }
+.perso-item .plan-lot-meta span { overflow-wrap: anywhere; }
+.perso-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.perso-actions .btn { min-height: 44px; white-space: normal; text-align: center; }
+.perso-form { margin: 0; }
+.perso-done summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; }
+.perso-done summary:focus-visible { outline: 2px solid var(--accent-pale); outline-offset: 2px; border-radius: 2px; }
+.perso-done[open] summary { margin-bottom: 8px; }

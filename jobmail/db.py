@@ -68,6 +68,9 @@ def init_db(db_path: Path) -> None:
     with connect(db_path) as conn:
         conn.executescript(SCHEMA)
         _ensure_column(conn, "offers", "offer_url", "TEXT NOT NULL DEFAULT ''")
+        from .perso.store import init_perso_db
+
+        init_perso_db(conn)
 
 
 def _ensure_column(conn: sqlite3.Connection, table: str, column: str, definition: str) -> None:

@@ -79,6 +79,7 @@ Local WSL Big-Blue.
 - Gros MBOX Windows/WSL : éviter les copies cross-filesystem inutiles (plusieurs Go). Préférer un hardlink/copie sur le même volume Windows ou un déplacement atomique si l'on sort des backups du profil.
 - Depuis Codex Desktop, pour relancer `http://localhost:8765`, `Start-Process -WindowStyle Hidden wsl.exe` avec une seule chaîne `bash -lc "cd ... && .venv/bin/python -m jobmail serve ..."` est plus fiable que `nohup`/`setsid` lancés depuis un shell qui se ferme.
 - Source cleaner `parsed_jobs` : déplace en corbeille Thunderbird les mails de jobs déjà extraits ; offres `interesting` protégées.
+- Tri perso `/tri-perso` (L25, `jobmail/perso/`, CLI `jobmail perso`) : rendez-vous et relevés repérés dans les MBOX Thunderbird par Ollama SEULEMENT (claude/openai refusés, testé) ; curseur propre `perso_mbox_state` + empreintes `perso_seen` ; jamais de corps/sujet de mail, de montant ni de numéro gardé ; santé = rendez-vous seuls, sans détail médical ; `.ics` téléchargeable, rien écrit dans un agenda. Tests : `tests/test_perso.py` (MBOX synthétique).
 - Fiches offres : extraire les liens du HTML/texte stocké et afficher bouton `Voir l'offre` quand un lien exploitable existe.
 - Ne jamais supprimer définitivement les mails ; ne jamais toucher aux MBOX sans confirmation UI explicite + backup.
 - Tests snapshot après cleaner/job links : 54 tests pytest + `ruff check .`.
