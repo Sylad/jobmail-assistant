@@ -271,7 +271,7 @@ lots:
     finished: 2026-11-25
   - id: L25
     title: "D-50 du registre parent : tri des mails perso depuis Thunderbird (même lecteur MBOX et curseur que jobmail), IA locale Ollama seulement (jamais claude/openai pour ce tri) — repère les rendez-vous (fichier .ics à ouvrir, rien écrit dans un agenda) et les avis « relevé disponible » des banques et organismes de crédit (une ligne, sans montant ni numéro) ; page « Tri perso » dans l'app web (localhost:8765), santé = rendez-vous seulement, sans détail médical"
-    status: doing
+    status: done
     estimate: 1
     visible: true
     public: "Tri perso : rendez-vous, virements et relevés repérés dans vos boîtes"
@@ -280,8 +280,9 @@ lots:
     notes:
       - { date: 2026-12-01, text: "01-12 21 h 30, Sylvain : organismes à reconnaître = La Banque Postale (compte courant, livret A, LDD, CEL, PEL), Sofinco, Cofidis, Floa, plus l'avis de virement France Travail. À vérifier à la revue ; sinon correction." }
       - { date: 2026-12-01, text: "01-12 21 h 35 : ajouter Carrefour (Banque) aux organismes à reconnaître." }
-    review: { date: 2026-12-01, verdict: "non-conforme revue de code 01-12 (2e) : 5 majeurs et m6 corrigés ; 1 majeur restant : petits montants sans devise ni « de » gardés dans l'objet (Mensualité 350, Facture 89.90) — tmp/lead/revue-L25-b.md", commit: 5d6f797a3c6ce484325aba6409640c979cd12c95 }
+    review: { date: 2026-12-01, verdict: "conforme lead 01-12 22 h 28 : correction 1d27c58 vérifiée — tests ciblés verts ; essais : « Mensualité 350 » → « Mensualité », « Facture 89.90 à régler » → « Facture à régler », heures et dates gardées, IBAN retiré sans couper la suite ; 6 organismes reconnus", commit: 1d27c588bcae072fa61d4ab3233990c624c57e4f }
     ux: { date: 2026-12-01, verdict: "conforme revue UX 01-12 (2e) : M1, M2, m2-m5 corrigés et mesurés ; 3 notes mineures (message de virement ambigu, 18 px à 390, Plan sur 2 rangées à 320) — tmp/lead/ux-L25-b.md" }
+    finished: 2026-12-01
 acknowledged:
   - { sha: 2451f61971a86025ad35b3fc833393a169f87b47, subject: "plan: visible: true sur les lots « Revue UX — » (règle raf check de cadence L271)", date: 2026-10-23, reason: "plan seul : pose visible: true sur les revues UX, cite un lot du dépôt cadence" }
   - { sha: 0e0502c8025fe78d3c5953d7940013fede6a736d, subject: "config: la documentation suit le code (docs.sync) et l'étude de cas du projet est déclarée (docs.articles) — outillage cadence, lead 24-10", date: 2026-10-24, reason: "réglage d'outillage cadence (docs.sync, docs.articles), pas un lot du projet — lead 24-10" }
