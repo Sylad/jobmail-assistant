@@ -4,6 +4,11 @@
   "date": "2026-12-02",
   "etat": "ouverte",
   "preuve": null,
-  "lots": ["L25 (suite)"],
-  "precisions": ["2026-12-02 00 h 35 (lead) : page /tri-perso, colonne d'environ 500 px sur un écran de 2000 px. Règle interface-utilisable : à partir de 840 px, volets côte à côte — Rendez-vous, Virements, Relevés en colonnes ou en grille, cartes plus compactes."]
+  "lots": [
+    "L25 (suite)"
+  ],
+  "precisions": [
+    "2026-12-02 00 h 35 (lead) : page /tri-perso, colonne d'environ 500 px sur un écran de 2000 px. Règle interface-utilisable : à partir de 840 px, volets côte à côte — Rendez-vous, Virements, Relevés en colonnes ou en grille, cartes plus compactes.",
+    "2026-12-02 00 h 36 (Sylvain) : « sachant que là mon écran j'utilise chrome sur 50% de la largeur de mon écran, j'aurais put être de plus mauvaise fois et l''affiché en full screen (ahhh le samsung G9, que du bonheur) » → écran Samsung G9 (5120 × 1440) : contrôler aussi à 2560 px (demi-écran) et 5120 px (plein écran) ; les colonnes se multiplient, elles ne s'étirent pas (lignes lisibles), et la hauteur de 1440 px tient sans défilement inutile."
+  ]
 }
