@@ -312,7 +312,14 @@ python -m jobmail classify
 Thunderbird MBOX files (`PERSO_MBOX_GLOBS`, comma-separated globs; empty = the
 `CLEANER_MBOX_GLOBS` boxes) with the existing incremental MBOX reader and asks the
 local model (`LLM_PROVIDER=ollama`, `OLLAMA_MODEL`) to sort each new mail into
-appointment, statement or other. Results show on `/tri-perso`.
+appointment, statement, transfer or other. Results show on `/tri-perso`.
+
+- **Named organisations** (`jobmail/perso/sanitize.py`, `KNOWN_ORGANISATIONS`):
+  La Banque Postale (livrets included), Sofinco, Cofidis, Floa, Carrefour Banque
+  and France Travail get a fixed display name. A statement notice from one of the
+  banks counts even if the model said « other »; a France Travail payment notice
+  (« avis de paiement / de virement ») becomes « Virement France Travail reçu le … »
+  or « annoncé pour le … », with the date and never the amount.
 
 - **Local AI only**: with `LLM_PROVIDER=claude` or `openai` the command (exit 2)
   and the classifier refuse to run; `mock` uses fixed demo rules, no AI. If
@@ -320,14 +327,21 @@ appointment, statement or other. Results show on `/tri-perso`.
 - **Own cursor**: table `perso_mbox_state`, separate from the job `fetch` cursor;
   each classified mail leaves only a SHA-256 fingerprint in `perso_seen`, so a
   rerun (even after a Thunderbird compaction) adds no duplicate and does not call
-  the model again. A model failure stops the run, records the error (shown on the
-  page) and keeps the cursor on the last classified mail. `--since-days` (default
+  the model again. If Ollama does not answer, the run stops, records the error
+  (shown on the page in French with its remedy) and keeps the cursor on the last
+  classified mail. If Ollama answers but cannot read ONE mail (unreadable answer,
+  timeout), that mail is counted, the run goes on with the next ones, and after
+  3 failed runs (`store.MAX_ATTEMPTS`) the mail is skipped and listed on the page
+  (mail date and cleaned sender only). `--since-days` (default
   30, `0` = all) skips older mails; `--limit` classifies at most N new mails.
 - **What is kept** (`perso_items`): never the subject or body of a mail.
   Appointment: date, time, place, subject, organisation; statement: « Relevé
   disponible chez X » and the mail date, with digits, amounts and e-mail addresses
-  stripped. Health mails (forced by a local medical vocabulary, whatever the model
-  says): appointments only, subject replaced by « Rendez-vous santé », no
+  stripped. An appointment subject loses amounts (with or without a currency),
+  account, contract and IBAN numbers and any number of 4 digits or more; a place
+  keeps its postcode. Health mails (forced by a local medical vocabulary, whatever the model
+  says: hospital, clinic, CHU, laboratory, imaging, radiology, medical practice…):
+  appointments only, subject replaced by « Rendez-vous santé », no
   practitioner, no organisation, place dropped if it names anything medical.
 - **Calendar**: nothing is written to any calendar. Each dated appointment offers
   `/tri-perso/{id}/agenda.ics` (RFC 5545, `VTIMEZONE` Europe/Paris, one hour by

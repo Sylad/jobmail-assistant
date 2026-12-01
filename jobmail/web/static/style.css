@@ -1811,7 +1811,16 @@ main.container:focus { outline: none; }
 
 /* L8 : sous 340 px, le lien « Tableau » mène déjà à l'accueil ; le logo cède sa place aux
    onglets. Sous 480 px, le nom « JobMail » reste lu mais n'est plus affiché. */
-@media (max-width: 339px) { .mobile-bar-brand { display: none; } }
+/* L25 (revue UX m4) : avec le cinquième onglet « Tri », les onglets demandent ~317 px ; le
+   logo (52 px) cède sa place sous 420 px de fenêtre, et sous 390 px onglets et gouttières se
+   resserrent : une rangée de 345 px utiles (fenêtre de 360 px) à 405 px. Sous ~340 px utiles,
+   la barre passe sur deux rangées plutôt que de rogner un libellé (WCAG 1.4.10). */
+@media (max-width: 419px) { .mobile-bar-brand { display: none; } }
+@media (max-width: 389px) {
+  .mobile-bar { padding-left: 10px; padding-right: 10px; }
+  .mobile-nav { gap: 3px; }
+  .mobile-nav-item { padding: 4px 2px; }
+}
 /* Seuil en em : il suit la taille de police du navigateur (288 px à 16 px, 576 px à 32 px).
    Texte agrandi sur un écran étroit : une carte KPI par rangée, étiquettes entières. */
 @media (max-width: 18em) { .kpi-grid { grid-template-columns: 1fr; } }
@@ -2316,6 +2325,8 @@ main.container:focus { outline: none; }
 }
 .perso-page .news-error { margin-bottom: 18px; }
 .perso-empty-title { color: var(--fg); font-weight: 600; }
+/* Le code du bloc de commande n'a pas de second fond (revue UX L25, m5). */
+.perso-cmd code { background: none; padding: 0; border-radius: 0; font-size: inherit; }
 .perso-cmd {
   margin: 8px 0 0;
   padding: 10px 12px;
@@ -2337,3 +2348,47 @@ main.container:focus { outline: none; }
 .perso-done summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; }
 .perso-done summary:focus-visible { outline: 2px solid var(--accent-pale); outline-offset: 2px; border-radius: 2px; }
 .perso-done[open] summary { margin-bottom: 8px; }
+.perso-error { display: flex; gap: 8px; align-items: flex-start; }
+.perso-error > i { margin-top: 3px; flex-shrink: 0; }
+.perso-error p { margin: 0 0 6px; overflow-wrap: anywhere; }
+.perso-error p:last-child { margin-bottom: 0; }
+.perso-error-detail { color: var(--fg-mute); font-size: 0.8125rem; }
+.perso-skipped {
+  margin: 0 0 18px;
+  padding: 10px 14px;
+  border-left: 3px solid var(--warn);
+  border-radius: var(--radius);
+  background: var(--warn-bg);
+  color: var(--fg);
+}
+.perso-skipped p { margin: 0 0 6px; }
+.perso-skipped ul { margin: 0; padding-left: 1.2em; overflow-wrap: anywhere; }
+/* Ancre d'arrivée sous la barre du haut (téléphone) ; focus visible sur l'élément suivant. */
+.perso-item { scroll-margin-top: 96px; scroll-margin-bottom: 120px; }
+.perso-item:focus { outline: 2px solid var(--accent-pale); outline-offset: 4px; border-radius: 4px; }
+/* Message après une action : posé en bas de l'écran, là où l'on vient de cliquer, sans
+   délai de disparition (WCAG 2.2.1) ; Fermer et Annuler à 44 px. */
+.perso-toast {
+  position: fixed;
+  left: 50%;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  z-index: 40;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  width: min(640px, calc(100% - 28px));
+  padding: 10px 12px 10px 16px;
+  border: 1px solid var(--accent-border);
+  border-radius: var(--radius);
+  background: #1E293B; /* opaque : le texte de la page ne transparaît pas */
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  color: var(--fg);
+}
+.perso-toast[hidden] { display: none; }
+.perso-toast:focus { outline: none; }
+.perso-toast-text { flex: 1 1 220px; margin: 0; line-height: 1.5; overflow-wrap: anywhere; }
+.perso-toast-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.perso-toast .btn { min-height: 44px; }
+.has-perso-toast { padding-bottom: 120px; }

@@ -352,7 +352,10 @@ def _run_perso(settings, *, paths: list[str], since_days: int, limit: int | None
         print(f"Refusé : {exc}")
         return 2
     if isinstance(classifier, OllamaPersoClassifier) and not classifier.available():
-        print(f"Ollama ne répond pas à {settings.ollama_base_url} : tri perso non lancé, rien n'a changé.")
+        print(
+            f"Ollama ne répond pas sur {settings.ollama_base_url} : tri perso non lancé, rien n'a changé. "
+            "Démarrez Ollama (ollama serve), puis relancez : .venv/bin/python -m jobmail perso."
+        )
         return 2
     mbox_paths = resolve_mbox_paths(paths) if paths else default_mbox_paths(settings)
     if not mbox_paths:
@@ -364,7 +367,9 @@ def _run_perso(settings, *, paths: list[str], since_days: int, limit: int | None
     )
     print(
         f"Done. lus={stats.read} classés={stats.classified} "
-        f"rendez-vous={stats.rdv} relevés={stats.releve}"
+        f"rendez-vous={stats.rdv} virements={stats.virement} relevés={stats.releve}"
+        + (f" à-reprendre={stats.failed}" if stats.failed else "")
+        + (f" sautés={stats.skipped}" if stats.skipped else "")
     )
     if stats.error:
         print(f"Interrompu : {stats.error}")

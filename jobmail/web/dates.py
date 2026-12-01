@@ -37,3 +37,15 @@ def format_day(value: object) -> str:
         return ""
     day = "1er" if d.day == 1 else str(d.day)
     return NBSP.join((day, MONTHS[d.month - 1], str(d.year)))
+
+
+WEEKDAYS = ("lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche")
+
+
+def format_weekday_day(value: object) -> str:
+    """« mardi 8 décembre 2026 » (rendez-vous, virements : le jour de la semaine aide à placer
+    la date) ; chaîne vide si la valeur n'est pas une date lisible."""
+    d = _as_date(value)
+    if d is None:
+        return ""
+    return NBSP.join((WEEKDAYS[d.weekday()], format_day(d)))

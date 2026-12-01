@@ -1,36 +1,56 @@
 {% extends "base.html" %}
 {#
-  L25 — Tri perso : rendez-vous et relevés repérés dans les boîtes Thunderbird locales par
-  l'IA locale (jobmail/perso). Seuls les champs nettoyés sont affichés : jamais le corps ni le
-  sujet d'un mail, aucun montant ni numéro de compte, aucun détail médical. Rien n'est écrit
-  dans un agenda : chaque rendez-vous daté propose un fichier .ics à ouvrir soi-même.
+  L25 — Tri perso : rendez-vous, virements et relevés repérés dans les boîtes Thunderbird
+  locales par l'IA locale (jobmail/perso). Seuls les champs nettoyés sont affichés : jamais le
+  corps ni le sujet d'un mail, aucun montant ni numéro de compte, aucun détail médical. Rien
+  n'est écrit dans un agenda : chaque rendez-vous daté propose un fichier .ics à ouvrir soi-même.
+  Après « Marquer comme traité », la page revient sur l'élément suivant avec un message
+  (role="status") et un bouton Annuler ; static/tri-perso.js garde la position et le focus.
 #}
 {% block title %}Tri perso — JobMail{% endblock %}
 
 {% macro when(item) -%}
   {%- if item.rdv_date -%}
-    <time datetime="{{ item.rdv_date }}{% if item.rdv_time %}T{{ item.rdv_time }}{% endif %}">{{ item.rdv_date | format_day }}{% if item.rdv_time %} à {{ item.rdv_time | heure_fr }}{% endif %}</time>
+    <time datetime="{{ item.rdv_date }}{% if item.rdv_time %}T{{ item.rdv_time }}{% endif %}">{{ item.rdv_date | format_weekday_day }}{% if item.rdv_time %} à {{ item.rdv_time | heure_fr }}{% endif %}</time>
   {%- else -%}
     Date non repérée : voir le mail
   {%- endif -%}
 {%- endmacro %}
 
-{% macro traite_form(item, label, value) %}
+{# Libellé d'un virement : « Virement France Travail reçu le mardi 2 décembre 2026 ». #}
+{% macro virement_label(item) -%}
+  Virement {{ item.organisme }} {{ item.objet }}
+  {%- if item.rdv_date %} {% if item.objet == 'reçu' %}le{% else %}pour le{% endif %} <time datetime="{{ item.rdv_date }}">{{ item.rdv_date | format_weekday_day }}</time>
+  {%- else %} (date non indiquée dans le mail){% endif %}
+{%- endmacro %}
+
+{# Nom d'un élément, pour les noms accessibles et le message de confirmation. #}
+{% macro item_name(item) -%}
+  {%- if item.kind == 'rdv' -%}
+    rendez-vous « {{ item.objet }} »{% if item.rdv_date %} du {{ item.rdv_date | format_weekday_day }}{% endif %}
+  {%- elif item.kind == 'virement' -%}
+    virement {{ item.organisme }} {% if item.rdv_date %}du {{ item.rdv_date | format_weekday_day }}{% else %}{{ item.objet }}, mail du {{ item.mail_date | format_day }}{% endif %}
+  {%- else -%}
+    relevé {{ item.organisme }} du {{ item.mail_date | format_day }}
+  {%- endif -%}
+{%- endmacro %}
+
+{% macro traite_form(item, label, value, primary=false) %}
 <form method="post" action="/tri-perso/{{ item.id }}/traite" class="perso-form">
   <input type="hidden" name="traite" value="{{ value }}">
-  <button type="submit" class="btn btn-sm{% if value == '1' %} btn-ghost{% endif %}">
+  <button type="submit" class="btn btn-sm{% if primary %} btn-primary{% elif value == '0' %} btn-ghost{% endif %}">
     <i class="ti ti-{{ 'check' if value == '1' else 'arrow-back-up' }}" aria-hidden="true"></i>
-    {{ label }}<span class="sr-only"> : {% if item.kind == 'rdv' %}{{ item.objet }}{% if item.rdv_date %}, {{ item.rdv_date | format_day }}{% endif %}{% else %}relevé {{ item.organisme }}, {{ item.mail_date | format_day }}{% endif %}</span>
+    {{ label }}<span class="sr-only"> : {{ item_name(item) }}</span>
   </button>
 </form>
 {% endmacro %}
 
 {% block content %}
-<div class="perso-page">
+<div class="perso-page{% if flash %} has-perso-toast{% endif %}">
   <header class="page-header news-header">
     <div>
       <h1 class="page-header-title">Tri perso</h1>
-      <p class="news-lede">Les rendez-vous et les relevés bancaires repérés dans vos boîtes Thunderbird, pour les reporter dans votre agenda ou votre suivi de finances.</p>
+      <p class="news-lede">Les rendez-vous, les virements et les relevés bancaires repérés dans vos boîtes Thunderbird, pour les reporter dans votre agenda ou votre suivi de finances.</p>
     </div>
   </header>
 
@@ -48,29 +68,55 @@
 
   {% if last_run %}
     {% if last_run.error %}
-    <p class="news-error" role="alert">
+    <div class="news-error perso-error" role="alert">
       <i class="ti ti-alert-triangle" aria-hidden="true"></i>
-      Le dernier tri ({{ last_run.started_at | format_day }}) s'est arrêté : {{ last_run.error }} Les mails non classés seront repris au prochain tri.
-    </p>
+      <div>
+        <p><strong>Le dernier tri ({{ last_run.started_at | format_weekday_day }}) s'est arrêté.</strong> {{ last_run.error }}</p>
+        {% if last_run.error_kind == 'ollama' %}
+        <p>Démarrez Ollama (<code>ollama serve</code>), puis relancez le tri : <code>.venv/bin/python -m jobmail perso</code>.</p>
+        {% elif last_run.error_kind == 'modele' %}
+        <p>Installez le modèle (<code>ollama pull {{ ollama_model }}</code>), puis relancez le tri : <code>.venv/bin/python -m jobmail perso</code>.</p>
+        {% elif last_run.error_kind == 'boites' %}
+        <p>Indiquez où sont les boîtes (variable <code>PERSO_MBOX_GLOBS</code> ou <code>CLEANER_MBOX_GLOBS</code>), puis relancez le tri : <code>.venv/bin/python -m jobmail perso</code>.</p>
+        {% endif %}
+        <p>Les mails non classés seront repris au prochain tri.</p>
+        {% if last_run.error_detail %}<p class="perso-error-detail">Détail technique : {{ last_run.error_detail }}</p>{% endif %}
+      </div>
+    </div>
     {% else %}
     <p class="perso-run" role="status">
+      {% set found = last_run.rdv_count + last_run.releve_count + (last_run.virement_count or 0) %}
       {% if not last_run.classified_count %}
-      Dernier tri le {{ last_run.started_at | format_day }} : aucun nouveau mail depuis le tri précédent.
+      Dernier tri le {{ last_run.started_at | format_weekday_day }} : aucun nouveau mail depuis le tri précédent.
       {% else %}
-      Dernier tri le {{ last_run.started_at | format_day }} : {{ last_run.classified_count }} nouveau{{ 'x' if last_run.classified_count > 1 }} mail{{ 's' if last_run.classified_count > 1 }} classé{{ 's' if last_run.classified_count > 1 }}, {{ last_run.rdv_count }} rendez-vous et {{ last_run.releve_count }} relevé{{ 's' if last_run.releve_count > 1 }} repéré{{ 's' if (last_run.rdv_count + last_run.releve_count) > 1 }}.
+      Dernier tri le {{ last_run.started_at | format_weekday_day }} : {{ last_run.classified_count }} nouveau{{ 'x' if last_run.classified_count > 1 }} mail{{ 's' if last_run.classified_count > 1 }} classé{{ 's' if last_run.classified_count > 1 }}, {{ last_run.rdv_count }} rendez-vous, {{ last_run.virement_count or 0 }} virement{{ 's' if (last_run.virement_count or 0) > 1 }} et {{ last_run.releve_count }} relevé{{ 's' if last_run.releve_count > 1 }} repéré{{ 's' if found > 1 }}.
+      {% endif %}
+      {% if last_run.failed_count %}
+      {{ last_run.failed_count }} mail{{ 's' if last_run.failed_count > 1 }} n'{{ 'ont' if last_run.failed_count > 1 else 'a' }} pas pu être lu{{ 's' if last_run.failed_count > 1 }} par l'IA locale : {{ 'ils seront repris' if last_run.failed_count > 1 else 'il sera repris' }} au prochain tri.
       {% endif %}
     </p>
     {% endif %}
   {% endif %}
 
-  {% if not rdv and not releves and not done %}
+  {% if skipped %}
+  <div class="perso-skipped" role="status">
+    <p><strong>{{ skipped | length }} mail{{ 's' if skipped | length > 1 }} sauté{{ 's' if skipped | length > 1 }}</strong> : l'IA locale n'a pas su {{ 'les' if skipped | length > 1 else 'le' }} lire après {{ max_attempts }} essais. Le tri continue sans {{ 'eux' if skipped | length > 1 else 'lui' }} ; vérifiez-{{ 'les' if skipped | length > 1 else 'le' }} vous-même dans Thunderbird.</p>
+    <ul>
+      {% for mail in skipped %}
+      <li>Mail du {{ mail.mail_date | format_weekday_day }}{% if mail.expediteur %} · {{ mail.expediteur }}{% endif %}</li>
+      {% endfor %}
+    </ul>
+  </div>
+  {% endif %}
+
+  {% if not rdv and not virements and not releves and not done %}
   <div class="news-empty perso-empty">
     {% if last_run %}
     <p class="perso-empty-title">Rien à reporter pour l'instant.</p>
-    <p>Le tri n'a repéré aucun rendez-vous ni aucun relevé disponible dans les nouveaux mails. Il ne lit que les mails arrivés depuis le tri précédent.</p>
+    <p>Le tri n'a repéré aucun rendez-vous, aucun virement ni aucun relevé disponible dans les nouveaux mails. Il ne lit que les mails arrivés depuis le tri précédent.</p>
     {% else %}
     <p class="perso-empty-title">Aucun tri lancé pour l'instant.</p>
-    <p>Le tri lit vos boîtes Thunderbird, demande à l'IA locale de repérer les rendez-vous et les mails «&nbsp;relevé disponible&nbsp;» des banques et organismes de crédit, puis les liste ici.</p>
+    <p>Le tri lit vos boîtes Thunderbird, demande à l'IA locale de repérer les rendez-vous, les avis de virement (France Travail) et les mails «&nbsp;relevé disponible&nbsp;» des banques et organismes de crédit, puis les liste ici.</p>
     {% endif %}
     <p>Pour lancer un tri, dans le dossier de JobMail :</p>
     <pre class="perso-cmd"><code>.venv/bin/python -m jobmail perso</code></pre>
@@ -83,27 +129,48 @@
     {% if rdv %}
     <ul class="plan-list">
       {% for item in rdv %}
+      {% set past = item.rdv_date and item.rdv_date < today %}
       <li class="plan-lot perso-item" id="perso-{{ item.id }}">
-        <p class="plan-lot-title perso-when">{{ when(item) }}{% if item.rdv_date and item.rdv_date < today %} <span class="perso-past">· date passée</span>{% endif %}</p>
+        <p class="plan-lot-title perso-when">{{ when(item) }}{% if past %} <span class="perso-past">· date passée</span>{% endif %}</p>
         <p class="perso-what">{{ item.objet }}{% if item.organisme %} · {{ item.organisme }}{% endif %}</p>
         <p class="plan-lot-meta">
           <span>{% if item.lieu %}<i class="ti ti-map-pin" aria-hidden="true"></i> {{ item.lieu }}{% else %}Lieu non indiqué{% endif %}</span>
           <span>Mail du {{ item.mail_date | format_day }}</span>
         </p>
         <div class="perso-actions">
+          {# Rendez-vous passé : l'action utile est de le classer ; le fichier agenda reste, en second. #}
+          {% if past %}{{ traite_form(item, 'Marquer comme traité', '1', primary=true) }}{% endif %}
           {% if item.rdv_date %}
-          <a class="btn btn-sm btn-primary" href="/tri-perso/{{ item.id }}/agenda.ics" download>
+          <a class="btn btn-sm{% if past %} btn-ghost{% else %} btn-primary{% endif %}" href="/tri-perso/{{ item.id }}/agenda.ics" download>
             <i class="ti ti-calendar-plus" aria-hidden="true"></i>
-            Fichier agenda (.ics)<span class="sr-only"> : {{ item.objet }}, {{ item.rdv_date | format_day }}</span>
+            Fichier agenda (.ics)<span class="sr-only"> : {{ item_name(item) }}</span>
           </a>
           {% endif %}
-          {{ traite_form(item, 'Marquer comme traité', '1') }}
+          {% if not past %}{{ traite_form(item, 'Marquer comme traité', '1') }}{% endif %}
         </div>
       </li>
       {% endfor %}
     </ul>
     {% else %}
     <p class="plan-empty">Aucun rendez-vous à reporter.</p>
+    {% endif %}
+  </section>
+
+  <section class="plan-section perso-section" aria-labelledby="perso-virements">
+    <h2 id="perso-virements" class="plan-section-title">Virements</h2>
+    <p class="plan-intro">Avis de paiement reçus ou annoncés (France Travail…), pour votre suivi de finances. Le montant n'est pas gardé : il reste dans le mail.</p>
+    {% if virements %}
+    <ul class="plan-list">
+      {% for item in virements %}
+      <li class="plan-lot perso-item" id="perso-{{ item.id }}">
+        <p class="plan-lot-title">{{ virement_label(item) }}</p>
+        <p class="plan-lot-meta"><span>Mail du {{ item.mail_date | format_day }}</span></p>
+        <div class="perso-actions">{{ traite_form(item, 'Marquer comme traité', '1') }}</div>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="plan-empty">Aucun virement à noter.</p>
     {% endif %}
   </section>
 
@@ -126,12 +193,12 @@
   </section>
 
   {% if done %}
-  <details class="plan-section perso-section perso-done">
+  <details class="plan-section perso-section perso-done"{% if flash and not flash.traite %} open{% endif %}>
     <summary class="plan-section-title">Déjà traités ({{ done | length }})</summary>
     <ul class="plan-list">
       {% for item in done %}
       <li class="plan-lot perso-item" id="perso-{{ item.id }}">
-        <p class="plan-lot-title">{% if item.kind == 'rdv' %}{{ item.objet }} · {{ when(item) }}{% else %}Relevé disponible chez {{ item.organisme }} · mail du {{ item.mail_date | format_day }}{% endif %}</p>
+        <p class="plan-lot-title">{% if item.kind == 'rdv' %}{{ item.objet }} · {{ when(item) }}{% elif item.kind == 'virement' %}{{ virement_label(item) }}{% else %}Relevé disponible chez {{ item.organisme }} · mail du {{ item.mail_date | format_day }}{% endif %}</p>
         <div class="perso-actions">{{ traite_form(item, 'Remettre à traiter', '0') }}</div>
       </li>
       {% endfor %}
@@ -139,5 +206,29 @@
   </details>
   {% endif %}
   {% endif %}
+
+  {# Message de confirmation : toujours présent (zone live vide), rempli après une action. #}
+  <div class="perso-toast" id="perso-statut" tabindex="-1"{% if not flash %} hidden{% endif %}>
+    <p role="status" class="perso-toast-text" data-perso-status>{% if flash %}{{ item_name(flash.item) | capitalize_first }} {{ 'marqué comme traité' if flash.traite else 'remis à traiter' }}.{% endif %}</p>
+    {% if flash %}
+    <div class="perso-toast-actions">
+      <form method="post" action="/tri-perso/{{ flash.item.id }}/traite" class="perso-form">
+        <input type="hidden" name="traite" value="{{ '0' if flash.traite else '1' }}">
+        <button type="submit" class="btn btn-sm">
+          <i class="ti ti-arrow-back-up" aria-hidden="true"></i>
+          Annuler<span class="sr-only"> : {{ item_name(flash.item) }}</span>
+        </button>
+      </form>
+      <button type="button" class="btn btn-sm btn-ghost" data-perso-toast-close>
+        <i class="ti ti-x" aria-hidden="true"></i>
+        Fermer<span class="sr-only"> le message</span>
+      </button>
+    </div>
+    {% endif %}
+  </div>
 </div>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/tri-perso.js?v={{ static_version }}"></script>
 {% endblock %}

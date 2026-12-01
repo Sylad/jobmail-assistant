@@ -274,6 +274,7 @@ lots:
     status: doing
     estimate: 1
     visible: true
+    public: "Tri perso : rendez-vous, virements et relevés repérés dans vos boîtes"
     created: 2026-12-01
     started: 2026-12-01
     notes:

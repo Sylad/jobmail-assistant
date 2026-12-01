@@ -3,6 +3,21 @@
   "generated": "2026-11-20 13:40",
   "entries": [
     {
+      "slug": "2026-12-01-tri-perso-rendez-vous-virements-et-releves-reperes-dans-vos-boites",
+      "title": "Tri perso : rendez-vous, virements et relevés repérés dans vos boîtes",
+      "date": "2026-12-01",
+      "lots": [
+        "L25"
+      ],
+      "captures": [
+        "captures/L25-tri-perso-virements-telephone.png"
+      ],
+      "alts": [
+        "Page Tri perso au téléphone : section Virements avec « Virement France Travail annoncé pour le jeudi 3 décembre 2026 », section Relevés disponibles avec La Banque Postale et Sofinco, et en bas le message « Virement France Travail du mardi 1er décembre 2026 marqué comme traité » avec les boutons Annuler et Fermer"
+      ],
+      "html": "<p>Une nouvelle page, « Tri perso », liste ce que l'IA locale repère dans vos boîtes Thunderbird : les rendez-vous, les avis de virement de France Travail et les relevés disponibles de La Banque Postale, Sofinco, Cofidis, Floa et Carrefour Banque. Aucun mail ne part en ligne, et aucun montant ni numéro de compte n'est gardé.</p>\n<ul><li>Chaque rendez-vous daté donne un fichier agenda (.ics) à ouvrir dans Google Agenda ; la date affiche le jour de la semaine.</li><li>Un rendez-vous de santé n'affiche que sa date, son heure et une adresse : ni motif, ni praticien, ni établissement.</li><li>Un virement s'affiche « reçu le » ou « annoncé pour le » avec sa date, sans le montant.</li><li>Après « Marquer comme traité », la page reste à sa place, passe à l'élément suivant et confirme l'action, avec un bouton Annuler.</li><li>Si Ollama ne répond pas, la page le dit et donne la commande pour le démarrer. Un mail que l'IA n'arrive pas à lire est sauté au bout de trois essais et signalé, sans bloquer les tris suivants.</li><li>La lancer depuis le dossier de JobMail : <code>.venv/bin/python -m jobmail perso</code>.</li></ul>"
+    },
+    {
       "slug": "2026-11-20-au-telephone-les-filtres-se-replient-et-la-liste-arrive-plus-tot",
       "title": "Au téléphone, les filtres se replient et la liste des offres arrive plus tôt",
       "date": "2026-11-20",

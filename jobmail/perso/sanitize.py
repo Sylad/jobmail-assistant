@@ -11,21 +11,55 @@ from datetime import date
 # Vocabulaire médical : un rendez-vous qui en contient est un rendez-vous de santé, et un
 # champ qui en contient n'est pas gardé (critère 5 : aucun détail médical).
 _MEDICAL = re.compile(
-    r"doctolib|maiia|keldoc|m[ée]decin|m[ée]dical|docteur|\bdr\.?\s|\bpr\.?\s|clinique|h[ôo]pital|"
-    r"\bchu\b|\bchr\b|cabinet\s+(?:m[ée]d|dentaire|de\s+kin|d'orth|infirm)|dentist|dentaire|"
-    r"orthodont|kin[ée]|ost[ée]opath|infirmi|pharmac|laboratoire\s+d'analyses|\blabo\b|"
-    r"biolog|radiolog|[ée]chograph|\birm\b|scanner|mammograph|cardio|dermato|gyn[ée]co|"
-    r"ophtalmo|\borl\b|psychi|psycholog|p[ée]diatr|oncolog|canc[ée]r|neurolog|urolog|"
-    r"gastro|rhumato|endocrin|pneumo|allergo|chirurg|anesth|sage-femme|maternit|vaccin|"
+    r"doctolib|maiia|keldoc|m[ée]decin|m[ée]dical|docteur|\bdr\.?\s|\bpr\.?\s|clinique|h[ôo]pita|"
+    r"hospitali|\bchu\b|\bchr\b|\bchi\b|\behpad\b|\bsamu\b|urgences|"
+    r"cabinet\s+(?:m[ée]d|dentaire|de\s+kin|d'orth|infirm|de\s+radio)|dentist|dentaire|"
+    r"orthodont|kin[ée]|ost[ée]opath|infirmi|pharmac|laboratoire|\blabo\b|"
+    r"biolog|radiolog|radiograph|\bradio\b|imagerie|[ée]chograph|\birm\b|scanner|mammograph|"
+    r"cardio|dermato|gyn[ée]co|ophtalmo|\borl\b|psychi|psycholog|psychoth[ée]rap|p[ée]diatr|"
+    r"oncolog|canc[ée]r|neurolog|urolog|gastro|rhumato|endocrin|pneumo|allergo|chirurg|anesth|"
+    r"op[ée]ratoire|sage-femme|maternit|vaccin|orthophon|orthopt|podolog|p[ée]dicure|"
+    r"audioproth|opticien|di[ée]t[ée]ti|nutritionni|"
     r"mutuelle|\bcpam\b|ameli|assurance\s+maladie|ordonnance|t[ée]l[ée]consult|"
-    r"sant[ée]|patient|\bsoins\b|analyses?\s+(?:de\s+)?sang|bilan\s+sanguin",
+    r"sant[ée]|patient|\bsoins\b|analyses?\s+(?:de\s+)?sang|bilan\s+sanguin|prise\s+de\s+sang|"
+    r"r[ée]sultats?\s+d.{0,3}(?:examens?|analyses?)|examens?\s+(?:m[ée]dic|biolog|sanguin|radio)",
     re.IGNORECASE,
 )
 
+# Montants : avec une devise avant ou après (« 15 000 € », « EUR 2500 », « 2500 euros »).
 _AMOUNT = re.compile(
-    r"(?:[-+]?\d[\d\s.,]*\s*(?:€|eur\b|euros?\b))|(?:€\s*\d[\d\s.,]*)", re.IGNORECASE
+    r"(?:[-+]?\d[\d\s.,]*\s*(?:€|eur\b|euros?\b))|(?:(?:€|\beur(?:os?)?\b)\s*[-+]?\d[\d\s.,]*)",
+    re.IGNORECASE,
 )
-_LONG_NUMBER = re.compile(r"\b(?:FR\d{2}[\s\d A-Z]{10,})|\d[\d\s-]{4,}\d", re.IGNORECASE)
+# Un nombre après un mot d'argent (« prêt de 15000 », « Montant 999,99 ») : le mot reste,
+# le nombre part.
+_MONEY_WORD = re.compile(
+    r"(\b(?:montants?|soldes?|sommes?|prix|total|co[uû]t|mensualit[ée]s?|[ée]ch[ée]ances?|pr[êe]ts?|"
+    r"cr[ée]dits?|emprunts?|financements?|capital|versements?|virements?|paiements?|"
+    r"remboursements?|d[ée]couvert|frais|loyers?|allocations?|indemnit[ée]s?)\b"
+    r"(?:\s*(?:de|du|d['’]un|d['’]une|:|=|à|a|n°)\s*)?)[-+]?\d[\d\s.,]*\d|"
+    r"(?<=\s)[-+]?\d+(?:[\s.]\d{3})*,\d{2}\b",
+    re.IGNORECASE,
+)
+# Identifiant après son mot (« Compte 12345 », « contrat n° AB-778 », « réf. 99A12 ») : un
+# mot qui contient un chiffre, ou une suite de tels mots.
+_ID_WORD = re.compile(
+    r"(\b(?:comptes?|contrats?|dossiers?|clients?|iban|bic|cartes?|r[ée]f[ée]rences?|r[ée]f\.?|"
+    r"n°|num[ée]ros?|no\.|polices?|adh[ée]rents?|soci[ée]taires?|identifiants?|livrets?|"
+    r"pr[êe]ts?|cr[ée]dits?)"
+    r"(?:\s*(?:n°|no\.?|num[ée]ro|:|#)\s*|\s+))[\w-]*\d[\w-]*(?:\s+[\w-]*\d[\w-]*)*",
+    re.IGNORECASE,
+)
+# IBAN français (FR + 25 caractères, par groupes de 4 ou d'un seul tenant) : le motif s'arrête
+# à l'IBAN, la suite du texte reste (« … 189 AGENCE PARIS » garde « AGENCE PARIS »).
+_IBAN = re.compile(r"\bFR\d{2}(?:\s?[0-9A-Z]{4}){5}\s?[0-9A-Z]{3}\b|\bFR\d{25}\b", re.IGNORECASE)
+# Suite de chiffres longue (numéro de compte, de carte, de téléphone…).
+_LONG_NUMBER = re.compile(r"\d[\d\s-]{4,}\d")
+# Pour un objet : tout nombre de 4 chiffres ou plus, ou par milliers (« 15 000 »).
+_NUM_DATE = re.compile(r"\b\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4}\b")
+_BIG_NUMBER = re.compile(r"\b\d{1,3}(?:[\s.]\d{3})+\b|\b\d{4,}\b")
+_ORPHAN = re.compile(r"(?<!\w)(?:n°|no\.)\s*(?=[^\w\s]|$)", re.IGNORECASE)
+_TRAILING_LINK = re.compile(r"\s+(?:de|du|d['’]un|d['’]une|à|n°)$", re.IGNORECASE)
 _EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
 _DIGITS = re.compile(r"\d")
 _SPACES = re.compile(r"\s+")
@@ -38,12 +72,24 @@ def is_medical(*texts: str) -> bool:
     return any(t and _MEDICAL.search(t) for t in texts)
 
 
-def _clean(text: str, limit: int) -> str:
+def _clean(text: str, limit: int, *, strict: bool = False) -> str:
+    """`strict` (objet d'un rendez-vous) : retire aussi tout nombre de 4 chiffres ou plus ;
+    sans lui (lieu), un code postal ou un numéro de rue reste."""
     text = _EMAIL.sub("", text or "")
+    text = _IBAN.sub("", text)
     text = _AMOUNT.sub("", text)
+    text = _MONEY_WORD.sub(lambda m: m.group(1) or "", text)
+    text = _ID_WORD.sub(lambda m: m.group(1), text)
     text = _LONG_NUMBER.sub("", text)
+    if strict:
+        text = _NUM_DATE.sub("", text)  # la date est affichée à part
+        text = _BIG_NUMBER.sub("", text)
     text = _SPACES.sub(" ", text).strip(" -–—:,;·|")
-    return text[:limit].strip()
+    text = _ORPHAN.sub("", text)  # « n° » dont le numéro est parti
+    text = re.sub(r"\s+([,.)])", r"\1", text)
+    text = _SPACES.sub(" ", text).strip(" -–—:,;·|")
+    text = _TRAILING_LINK.sub("", text)  # « prêt de » : le montant est parti
+    return text[:limit].strip(" -–—:,;·|")
 
 
 def clean_organisation(name: str) -> str:
@@ -68,8 +114,15 @@ def organisation_from_sender(sender: str) -> str:
 
 
 def clean_text(text: str, limit: int = 120) -> str:
-    """Objet ou lieu d'un rendez-vous ordinaire : sans montant, numéro long ni adresse mail."""
+    """Lieu d'un rendez-vous : sans montant, numéro de compte, IBAN ni adresse mail ; le code
+    postal et le numéro de rue restent."""
     return _clean(text, limit)
+
+
+def clean_subject(text: str, limit: int = 120) -> str:
+    """Objet d'un rendez-vous : sans montant, aucun nombre de 4 chiffres ou plus, aucun
+    numéro de compte, de contrat ni IBAN (critère 4)."""
+    return _clean(text, limit, strict=True)
 
 
 _DAY_FIRST = re.compile(r"^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$")
@@ -93,3 +146,62 @@ def clean_time(value: str) -> str:
     if not match:
         return ""
     return f"{int(match.group(1)):02d}:{match.group(2)}"
+
+
+# Organismes nommés par Sylvain (note du lot L25, 01-12) : leur nom affiché est fixé ici,
+# quoi que recopie le modèle, et leurs avis sont reconnus même si le modèle les classe
+# « autre ». Motifs cherchés dans l'expéditeur (nom et domaine) et le nom donné par le modèle.
+KNOWN_ORGANISATIONS: tuple[tuple[str, re.Pattern[str]], ...] = (
+    ("La Banque Postale", re.compile(r"banque[\s-]*postale|labanquepostale", re.IGNORECASE)),
+    ("Sofinco", re.compile(r"sofinco", re.IGNORECASE)),
+    ("Cofidis", re.compile(r"cofidis", re.IGNORECASE)),
+    ("Floa", re.compile(r"\bfloa(?:\s*bank)?\b|floabank", re.IGNORECASE)),
+    ("Carrefour Banque", re.compile(r"carrefour[\s.-]*banque|banque[\s.-]*carrefour", re.IGNORECASE)),
+    ("France Travail", re.compile(r"france[\s-]*travail|francetravail|p[ôo]le[\s-]*emploi", re.IGNORECASE)),
+)
+PAYERS = frozenset({"France Travail"})
+
+# Sujet d'un avis de relevé, et d'un avis de paiement ou de virement.
+_STATEMENT_SUBJECT = re.compile(
+    r"relev[ée]|e-relev|r[ée]capitulatif|document.{0,40}disponible|disponible.{0,40}document",
+    re.IGNORECASE,
+)
+_PAYMENT_SUBJECT = re.compile(r"avis\s+de\s+(?:paiement|virement)|virement|paiement|versement", re.IGNORECASE)
+_PAID = re.compile(
+    r"a\s+[ée]t[ée]\s+(?:effectu|vers|vir|r[ée]gl|pay)|avons\s+(?:effectu|vers|vir|proc[ée]d)|"
+    r"virement\s+(?:effectu|re[çc]u)|paiement\s+effectu",
+    re.IGNORECASE,
+)
+_ANNOUNCED = re.compile(r"sera\s+(?:effectu|vers|vir|cr[ée]dit)|interviendra|prochain|[àa]\s+venir", re.IGNORECASE)
+
+
+def known_organisation(*texts: str) -> str:
+    """Nom fixé d'un organisme nommé (« La Banque Postale »…), ou vide."""
+    for name, pattern in KNOWN_ORGANISATIONS:
+        if any(t and pattern.search(t) for t in texts):
+            return name
+    return ""
+
+
+def looks_like_statement(subject: str) -> bool:
+    return bool(_STATEMENT_SUBJECT.search(subject or ""))
+
+
+def looks_like_payment(subject: str) -> bool:
+    return bool(_PAYMENT_SUBJECT.search(subject or ""))
+
+
+def payment_state(model_state: str, text: str, payment_day: str, mail_day: str) -> str:
+    """« reçu » ou « annoncé » : l'avis du modèle, à défaut le texte du mail, à défaut la date
+    du virement comparée à celle du mail ; « annoncé » si rien ne tranche."""
+    if model_state == "recu":
+        return "reçu"
+    if model_state == "annonce":
+        return "annoncé"
+    if _PAID.search(text or ""):
+        return "reçu"
+    if _ANNOUNCED.search(text or ""):
+        return "annoncé"
+    if payment_day and mail_day and payment_day <= mail_day[:10]:
+        return "reçu"
+    return "annoncé"

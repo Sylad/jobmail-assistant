@@ -64,7 +64,7 @@ from ..perso.ics import IcsEvent, build_ics
 from ..pipeline import run as run_pipeline
 from . import news as news_mod
 from . import plan_public
-from .dates import format_day
+from .dates import format_day, format_weekday_day
 from .links import build_preferred_offer_terms, extract_offer_links
 
 
@@ -254,6 +254,8 @@ templates.env.globals["static_version"] = str(
     )
 )
 templates.env.filters["format_day"] = format_day
+templates.env.filters["format_weekday_day"] = format_weekday_day
+templates.env.filters["capitalize_first"] = lambda v: (str(v)[:1].upper() + str(v)[1:]) if v else ""
 # L25 : « 09:30 » → « 9 h 30 » (usage français) ; « 14:00 » → « 14 h 00 ».
 templates.env.filters["heure_fr"] = lambda v: f"{int(str(v)[:2])} h {str(v)[3:5]}" if v else ""
 
@@ -1276,18 +1278,34 @@ def create_app() -> FastAPI:
             },
         )
 
-    @app.get("/tri-perso", response_class=HTMLResponse)
-    def tri_perso(request: Request):
-        with connect(settings.db_path) as conn:
-            items = perso_store.list_items(conn)
-            last_run = perso_store.last_run(conn)
-        today = datetime.now().date().isoformat()
+    def _perso_lists(items):
+        """Éléments à traiter, dans l'ordre de la page : rendez-vous, virements, relevés."""
         rdv = [i for i in items if i.kind == "rdv" and not i.traite]
+        virements = sorted(
+            (i for i in items if i.kind == "virement" and not i.traite),
+            key=lambda i: (i.rdv_date or i.mail_date[:10], i.mail_date), reverse=True,
+        )
         releves = sorted(
             (i for i in items if i.kind == "releve" and not i.traite),
             key=lambda i: i.mail_date, reverse=True,
         )
+        return rdv, virements, releves
+
+    @app.get("/tri-perso", response_class=HTMLResponse)
+    def tri_perso(request: Request, fait: int | None = Query(None), etat: str = Query("1")):
+        with connect(settings.db_path) as conn:
+            items = perso_store.list_items(conn)
+            last_run = perso_store.last_run(conn)
+            skipped = perso_store.skipped_mails(conn)
+        today = datetime.now().date().isoformat()
+        rdv, virements, releves = _perso_lists(items)
         done = [i for i in items if i.traite]
+        # L25 (revue UX, M1) : après « Marquer comme traité », un message dit ce qui a changé.
+        flash = None
+        if fait is not None:
+            flash_item = next((i for i in items if i.id == fait), None)
+            if flash_item is not None and flash_item.traite == (etat == "1"):
+                flash = {"item": flash_item, "traite": flash_item.traite}
         provider = settings.llm_provider
         if provider == "ollama":
             classifier = f"Ollama · {settings.ollama_model}"
@@ -1300,13 +1318,19 @@ def create_app() -> FastAPI:
             "tri_perso.html",
             {
                 "rdv": rdv,
+                "virements": virements,
                 "releves": releves,
                 "done": done,
                 "last_run": last_run,
+                "skipped": skipped,
+                "flash": flash,
                 "today": today,
                 "refused": provider in PERSO_REFUSED_PROVIDERS,
                 "classifier": classifier,
                 "provider": provider,
+                "ollama_url": settings.ollama_base_url,
+                "ollama_model": settings.ollama_model,
+                "max_attempts": perso_store.MAX_ATTEMPTS,
                 "imap_enabled": settings.imap_enabled,
             },
         )
@@ -1333,10 +1357,25 @@ def create_app() -> FastAPI:
 
     @app.post("/tri-perso/{item_id}/traite")
     def tri_perso_traite(item_id: int, traite: str = Form("1")):
+        """Revient sur la page avec un message et une ancre : l'élément suivant de la liste
+        (ou le précédent, ou le message s'il n'en reste aucun) après « Marquer comme traité »,
+        l'élément lui-même après « Remettre à traiter » (revue UX L25, M1)."""
+        done = traite == "1"
         with connect(settings.db_path) as conn:
-            if not perso_store.set_traite(conn, item_id, traite == "1"):
+            todo = [i.id for lst in _perso_lists(perso_store.list_items(conn)) for i in lst]
+            if not perso_store.set_traite(conn, item_id, done):
                 raise HTTPException(status_code=404, detail="Élément introuvable.")
-        return RedirectResponse(url="/tri-perso", status_code=303)
+        target = f"perso-{item_id}"
+        if done:
+            target = "perso-statut"
+            if item_id in todo:
+                pos = todo.index(item_id)
+                rest = todo[pos + 1:] or todo[:pos][-1:]
+                if rest:
+                    target = f"perso-{rest[0]}"
+        return RedirectResponse(
+            url=f"/tri-perso?fait={item_id}&etat={'1' if done else '0'}#{target}", status_code=303
+        )
 
     @app.get("/api/status")
     def api_status():

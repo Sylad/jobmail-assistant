@@ -6,14 +6,34 @@
   même après un compactage Thunderbird qui remet le curseur à zéro — ne crée aucun doublon
   et ne repasse pas le mail au modèle. Seule l'empreinte est gardée, pas l'identifiant.
 - `perso_items` : seulement les champs extraits et nettoyés, jamais le corps ni le sujet
-  d'un mail.
+  d'un mail. Pour un virement (kind « virement ») : `rdv_date` est la date du virement,
+  `objet` vaut « reçu » ou « annoncé », jamais de montant.
 - `perso_runs` : chaque tri (début, fin, nombres, erreur), pour que la page dise ce qui a
   été fait et qu'un échec se voie.
+- `perso_failures` : mails que le modèle n'a pas su lire (réponse illisible, délai dépassé),
+  avec le nombre d'essais ; au bout de `MAX_ATTEMPTS`, le mail est sauté (marqué vu) et la
+  page le signale par sa date et son expéditeur nettoyé, sans rien d'autre du mail.
 """
 from __future__ import annotations
 
 import sqlite3
 from dataclasses import dataclass
+
+_ITEMS_COLUMNS = """
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    mail_key TEXT NOT NULL UNIQUE,
+    kind TEXT NOT NULL CHECK (kind IN ('rdv', 'releve', 'virement')),
+    mail_date TEXT NOT NULL,
+    organisme TEXT NOT NULL DEFAULT '',
+    objet TEXT NOT NULL DEFAULT '',
+    rdv_date TEXT NOT NULL DEFAULT '',
+    rdv_time TEXT NOT NULL DEFAULT '',
+    lieu TEXT NOT NULL DEFAULT '',
+    sante INTEGER NOT NULL DEFAULT 0,
+    traite INTEGER NOT NULL DEFAULT 0,
+    traite_at TEXT,
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+"""
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS perso_mbox_state (
@@ -28,21 +48,7 @@ CREATE TABLE IF NOT EXISTS perso_seen (
     seen_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
-CREATE TABLE IF NOT EXISTS perso_items (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    mail_key TEXT NOT NULL UNIQUE,
-    kind TEXT NOT NULL CHECK (kind IN ('rdv', 'releve')),
-    mail_date TEXT NOT NULL,
-    organisme TEXT NOT NULL DEFAULT '',
-    objet TEXT NOT NULL DEFAULT '',
-    rdv_date TEXT NOT NULL DEFAULT '',
-    rdv_time TEXT NOT NULL DEFAULT '',
-    lieu TEXT NOT NULL DEFAULT '',
-    sante INTEGER NOT NULL DEFAULT 0,
-    traite INTEGER NOT NULL DEFAULT 0,
-    traite_at TEXT,
-    created_at TEXT NOT NULL DEFAULT (datetime('now'))
-);
+CREATE TABLE IF NOT EXISTS perso_items (""" + _ITEMS_COLUMNS + """);
 
 CREATE TABLE IF NOT EXISTS perso_runs (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -53,9 +59,34 @@ CREATE TABLE IF NOT EXISTS perso_runs (
     classified_count INTEGER NOT NULL DEFAULT 0,
     rdv_count INTEGER NOT NULL DEFAULT 0,
     releve_count INTEGER NOT NULL DEFAULT 0,
-    error TEXT NOT NULL DEFAULT ''
+    error TEXT NOT NULL DEFAULT '',
+    error_kind TEXT NOT NULL DEFAULT '',
+    error_detail TEXT NOT NULL DEFAULT '',
+    virement_count INTEGER NOT NULL DEFAULT 0,
+    failed_count INTEGER NOT NULL DEFAULT 0,
+    skipped_count INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS perso_failures (
+    mail_key TEXT PRIMARY KEY,
+    attempts INTEGER NOT NULL DEFAULT 0,
+    mail_date TEXT NOT NULL DEFAULT '',
+    expediteur TEXT NOT NULL DEFAULT '',
+    skipped_at TEXT,
+    updated_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 """
+
+# Essais du modèle sur un même mail avant de le sauter (un par tri).
+MAX_ATTEMPTS = 3
+
+_RUN_COLUMNS = {
+    "error_kind": "TEXT NOT NULL DEFAULT ''",
+    "error_detail": "TEXT NOT NULL DEFAULT ''",
+    "virement_count": "INTEGER NOT NULL DEFAULT 0",
+    "failed_count": "INTEGER NOT NULL DEFAULT 0",
+    "skipped_count": "INTEGER NOT NULL DEFAULT 0",
+}
 
 
 @dataclass(slots=True)
@@ -74,6 +105,26 @@ class PersoItem:
 
 def init_perso_db(conn: sqlite3.Connection) -> None:
     conn.executescript(SCHEMA)
+    _migrate(conn)
+
+
+def _migrate(conn: sqlite3.Connection) -> None:
+    """Bases créées avant les virements et les mails sautés (L25, 01-12)."""
+    (items_sql,) = conn.execute(
+        "SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'perso_items'"
+    ).fetchone()
+    if "'virement'" not in items_sql:
+        # SQLite ne modifie pas un CHECK : table recréée, lignes recopiées telles quelles.
+        conn.executescript(
+            "ALTER TABLE perso_items RENAME TO perso_items_old;"
+            f"CREATE TABLE perso_items ({_ITEMS_COLUMNS});"
+            "INSERT INTO perso_items SELECT * FROM perso_items_old;"
+            "DROP TABLE perso_items_old;"
+        )
+    have = {row[1] for row in conn.execute("PRAGMA table_info(perso_runs)")}
+    for name, decl in _RUN_COLUMNS.items():
+        if name not in have:
+            conn.execute(f"ALTER TABLE perso_runs ADD COLUMN {name} {decl}")
 
 
 def get_cursor(conn: sqlite3.Connection, path: str) -> dict | None:
@@ -150,6 +201,39 @@ def set_traite(conn: sqlite3.Connection, item_id: int, traite: bool) -> bool:
     return cur.rowcount == 1
 
 
+def record_failure(conn: sqlite3.Connection, mail_key: str, *, mail_date: str, expediteur: str) -> int:
+    """Un essai raté de plus pour ce mail ; rend le nombre d'essais ratés."""
+    conn.execute(
+        """
+        INSERT INTO perso_failures (mail_key, attempts, mail_date, expediteur) VALUES (?, 1, ?, ?)
+        ON CONFLICT(mail_key) DO UPDATE SET attempts = attempts + 1, updated_at = datetime('now')
+        """,
+        (mail_key, mail_date, expediteur),
+    )
+    return int(conn.execute(
+        "SELECT attempts FROM perso_failures WHERE mail_key = ?", (mail_key,)
+    ).fetchone()[0])
+
+
+def mark_skipped(conn: sqlite3.Connection, mail_key: str) -> None:
+    conn.execute(
+        "UPDATE perso_failures SET skipped_at = datetime('now') WHERE mail_key = ?", (mail_key,)
+    )
+    mark_seen(conn, mail_key)
+
+
+def clear_failure(conn: sqlite3.Connection, mail_key: str) -> None:
+    conn.execute("DELETE FROM perso_failures WHERE mail_key = ? AND skipped_at IS NULL", (mail_key,))
+
+
+def skipped_mails(conn: sqlite3.Connection) -> list[dict]:
+    rows = conn.execute(
+        "SELECT mail_date, expediteur, attempts FROM perso_failures "
+        "WHERE skipped_at IS NOT NULL ORDER BY mail_date DESC"
+    ).fetchall()
+    return [{"mail_date": r[0], "expediteur": r[1], "attempts": r[2]} for r in rows]
+
+
 def start_run(conn: sqlite3.Connection, *, started_at: str, classifier: str) -> int:
     cur = conn.execute(
         "INSERT INTO perso_runs (started_at, classifier) VALUES (?, ?)", (started_at, classifier)
@@ -158,15 +242,20 @@ def start_run(conn: sqlite3.Connection, *, started_at: str, classifier: str) -> 
 
 
 def finish_run(conn: sqlite3.Connection, run_id: int, finished_at: str, counts: dict) -> None:
-    """`counts` : read, classified, rdv, releve (entiers) et error (texte, vide si tout va bien)."""
+    """`counts` : read, classified, rdv, releve, virement, failed, skipped (entiers) ; error
+    (phrase française finie par un point, vide si tout va bien), error_kind (« ollama »,
+    « boites » ou vide) et error_detail (texte technique, affiché en petit)."""
     conn.execute(
         """
         UPDATE perso_runs SET finished_at = ?, read_count = ?, classified_count = ?,
-            rdv_count = ?, releve_count = ?, error = ?
+            rdv_count = ?, releve_count = ?, virement_count = ?, failed_count = ?,
+            skipped_count = ?, error = ?, error_kind = ?, error_detail = ?
         WHERE id = ?
         """,
         (finished_at, counts.get("read", 0), counts.get("classified", 0), counts.get("rdv", 0),
-         counts.get("releve", 0), counts.get("error", ""), run_id),
+         counts.get("releve", 0), counts.get("virement", 0), counts.get("failed", 0),
+         counts.get("skipped", 0), counts.get("error", ""), counts.get("error_kind", ""),
+         counts.get("error_detail", ""), run_id),
     )
 
 
