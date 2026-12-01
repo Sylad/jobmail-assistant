@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import json
 import re
+from datetime import datetime
 import sqlite3
 from pathlib import Path
 
@@ -201,17 +202,17 @@ def test_ollama_is_the_real_classifier(tmp_path):
 def test_ollama_classifier_calls_only_the_local_ollama(monkeypatch, tmp_path):
     seen = {}
 
-    def fake_post(url, json, timeout):  # noqa: A002
+    def fake_post(url, **kwargs):
         seen["url"] = url
-        seen["prompt"] = json["prompt"]
+        seen["prompt"] = kwargs["json"]["prompt"]
         answer = {"categorie": "rendez_vous", "sante": False, "organisme": "Garage",
                   "objet": "Révision", "date": "2027-01-12", "heure": "09:30", "lieu": "Toulouse"}
-        return httpx.Response(200, json={"response": __import__("json").dumps(answer)},
+        return httpx.Response(200, json={"response": json.dumps(answer)},
                               request=httpx.Request("POST", url))
 
     monkeypatch.setattr(httpx, "post", fake_post)
     s = Settings(db_path=tmp_path / "x.db", llm_provider="ollama", ollama_base_url="http://localhost:11434")
-    mail = RawEmail(uid="u", message_id="m", subject="RDV", sender="a@b", received_at=__import__("datetime").datetime(2027, 1, 5),
+    mail = RawEmail(uid="u", message_id="m", subject="RDV", sender="a@b", received_at=datetime(2027, 1, 5),
                     body_text="texte")
     cls = OllamaPersoClassifier(s).classify(mail)
     assert seen["url"] == "http://localhost:11434/api/generate"
@@ -223,7 +224,7 @@ def test_ollama_bad_answer_raises_unavailable(monkeypatch, tmp_path):
         500, request=httpx.Request("POST", url)))
     s = Settings(db_path=tmp_path / "x.db", llm_provider="ollama")
     mail = RawEmail(uid="u", message_id="m", subject="s", sender="a@b",
-                    received_at=__import__("datetime").datetime(2027, 1, 5), body_text="")
+                    received_at=datetime(2027, 1, 5), body_text="")
     with pytest.raises(ClassifierUnavailable):
         OllamaPersoClassifier(s).classify(mail)
 
@@ -296,7 +297,7 @@ def test_statement_keeps_only_organisation_and_mail_date(settings, tmp_path):
 
 def test_statement_strips_numbers_the_model_copied():
     mail = RawEmail(uid="u", message_id="m", subject="Relevé", sender="X <a@b.example>",
-                    received_at=__import__("datetime").datetime(2027, 1, 5), body_text="")
+                    received_at=datetime(2027, 1, 5), body_text="")
     item = build_item(mail, Classification(categorie="releve",
                                            organisme="Crédit Test compte 30004 0123456789 solde 1 234,56 €"))
     assert not re.search(r"\d|€", item["organisme"])
@@ -332,7 +333,7 @@ def test_health_appointment_keeps_no_medical_detail(settings, tmp_path):
 
 def test_health_is_forced_even_if_the_model_says_otherwise():
     mail = RawEmail(uid="u", message_id="m", subject="Votre RDV Doctolib", sender="no-reply@doctolib.example",
-                    received_at=__import__("datetime").datetime(2027, 1, 5), body_text="")
+                    received_at=datetime(2027, 1, 5), body_text="")
     item = build_item(mail, Classification(categorie="rendez_vous", sante=False, organisme="Dr Durand",
                                            objet="Consultation dermatologie", date="2027-02-01",
                                            heure="8h15", lieu="Cabinet de dermatologie"))
@@ -342,7 +343,7 @@ def test_health_is_forced_even_if_the_model_says_otherwise():
 
 def test_health_mail_that_is_not_an_appointment_is_dropped():
     mail = RawEmail(uid="u", message_id="m", subject="Votre relevé de remboursements", sender="Mutuelle <a@mutuelle.example>",
-                    received_at=__import__("datetime").datetime(2027, 1, 5), body_text="")
+                    received_at=datetime(2027, 1, 5), body_text="")
     assert build_item(mail, Classification(categorie="releve", sante=True)) is None
     assert build_item(mail, Classification(categorie="releve", sante=False, organisme="Mutuelle")) is None
     assert build_item(mail, Classification(categorie="autre")) is None
