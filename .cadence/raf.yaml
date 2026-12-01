@@ -269,6 +269,16 @@ lots:
     started: 2026-11-25
     review: { date: 2026-11-25, verdict: "conforme Relu par le lead : eslint et vue-tsc avec dir: frontend, configs figées, devDependencies seules, base 31 + 0 écrite par le lead (permissions du run), test de config étendu", commit: 33addac9e602443cc661f45a386ca0e178cb2e1b }
     finished: 2026-11-25
+  - id: L25
+    title: "D-50 du registre parent : tri des mails perso depuis Thunderbird (même lecteur MBOX et curseur que jobmail), IA locale Ollama seulement (jamais claude/openai pour ce tri) — repère les rendez-vous (fichier .ics à ouvrir, rien écrit dans un agenda) et les avis « relevé disponible » des banques et organismes de crédit (une ligne, sans montant ni numéro) ; page « Tri perso » dans l'app web (localhost:8765), santé = rendez-vous seulement, sans détail médical"
+    status: doing
+    estimate: 1
+    visible: true
+    created: 2026-12-01
+    started: 2026-12-01
+    notes:
+      - { date: 2026-12-01, text: "01-12 21 h 30, Sylvain : organismes à reconnaître = La Banque Postale (compte courant, livret A, LDD, CEL, PEL), Sofinco, Cofidis, Floa, plus l'avis de virement France Travail. À vérifier à la revue ; sinon correction." }
+      - { date: 2026-12-01, text: "01-12 21 h 35 : ajouter Carrefour (Banque) aux organismes à reconnaître." }
 acknowledged:
   - { sha: 2451f61971a86025ad35b3fc833393a169f87b47, subject: "plan: visible: true sur les lots « Revue UX — » (règle raf check de cadence L271)", date: 2026-10-23, reason: "plan seul : pose visible: true sur les revues UX, cite un lot du dépôt cadence" }
   - { sha: 0e0502c8025fe78d3c5953d7940013fede6a736d, subject: "config: la documentation suit le code (docs.sync) et l'étude de cas du projet est déclarée (docs.articles) — outillage cadence, lead 24-10", date: 2026-10-24, reason: "réglage d'outillage cadence (docs.sync, docs.articles), pas un lot du projet — lead 24-10" }
