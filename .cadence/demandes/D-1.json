@@ -1,0 +1,9 @@
+{
+  "id": "D-1",
+  "texte": "si j'avais une critique à faire, je suis pas UX, mais devoir scoller plusieur page alors que 2/3 de l'écran sont vide, je trouve pas ca top",
+  "date": "2026-12-02",
+  "etat": "ouverte",
+  "preuve": null,
+  "lots": ["L25 (suite)"],
+  "precisions": ["2026-12-02 00 h 35 (lead) : page /tri-perso, colonne d'environ 500 px sur un écran de 2000 px. Règle interface-utilisable : à partir de 840 px, volets côte à côte — Rendez-vous, Virements, Relevés en colonnes ou en grille, cartes plus compactes."]
+}
