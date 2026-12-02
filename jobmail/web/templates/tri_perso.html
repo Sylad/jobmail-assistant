@@ -110,7 +110,12 @@
     {% if running.percent is not none and not running.stale %}
     <progress class="perso-progress" max="100" value="{{ running.percent }}" data-perso-progress aria-label="Progression du tri">{{ running.percent }} %</progress>
     {% endif %}
-    {% if not running.stale %}<p class="perso-run-note">La page se met à jour seule ; le bilan s'affiche à la fin du tri.</p>{% endif %}
+    {% if running.stale %}
+    <p class="perso-run-note">Commande, dans le dossier de JobMail :</p>
+    <pre class="perso-cmd"><code>.venv/bin/python -m jobmail perso</code></pre>
+    {% else %}
+    <p class="perso-run-note">La page se met à jour seule ; le bilan s'affiche à la fin du tri.</p>
+    {% endif %}
   </div>
   {% elif last_run %}
     {% if last_run.error %}

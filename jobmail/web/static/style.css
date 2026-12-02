@@ -2313,21 +2313,31 @@ main.container:focus { outline: none; }
    TRI PERSO (L25)
    ═══════════════════════════════════════════ */
 /* L26 (D-1) : la page prend la largeur disponible ; les textes suivis gardent des lignes
-   lisibles, les trois sections passent côte à côte dès 840 px, une colonne sous 600 px. */
+   lisibles. Correction de revue UX (M1, m4) : les trois sections coulent dans des colonnes
+   qui se remplissent (multicolonne équilibrée), une longue liste continue dans la colonne
+   suivante au lieu d'allonger la page seule. Le nombre de colonnes suit la largeur de la
+   grille (barre latérale déjà ôtée), pas celle de la fenêtre : colonnes d'au moins 18rem,
+   où « Marquer comme traité » tient sur une ligne, et trois au plus. */
 .perso-page { max-width: none; }
 .perso-page .news-lede,
 .perso-source,
 .perso-run,
 .perso-skipped,
 .perso-empty { max-width: 90ch; }
-.perso-columns { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; margin-bottom: 16px; }
-.perso-columns > .perso-section { margin: 0; min-width: 0; }
-@media (min-width: 600px) {
-  .perso-columns { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.perso-columns { columns: 18rem 3; column-gap: 16px; margin-bottom: 16px; }
+.perso-columns > .perso-section {
+  margin: 0 0 16px;
+  min-width: 0;
+  break-inside: auto;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
 }
-@media (min-width: 840px) {
-  .perso-columns { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-}
+/* On coupe entre deux cartes, jamais dans une carte ni sous un titre ou une intro seuls. */
+.perso-columns .perso-item,
+.perso-columns .plan-empty,
+.perso-past-list > summary { break-inside: avoid; }
+.perso-columns .plan-section-title,
+.perso-columns .plan-intro { break-inside: avoid; break-after: avoid; }
 /* Cartes compactes : moins d'air vertical, mêmes cibles de 44 px. */
 .perso-section { padding-top: 14px; padding-bottom: 8px; }
 .perso-section .plan-intro { font-size: 0.8125rem; line-height: 1.5; margin-bottom: 8px; }
@@ -2342,7 +2352,6 @@ main.container:focus { outline: none; }
 .perso-run p { margin: 0; line-height: 1.5; }
 .perso-run .perso-run-note { margin-top: 4px; color: var(--fg-mute); font-size: 0.8125rem; }
 .perso-progress { display: block; width: 100%; height: 8px; margin-top: 8px; accent-color: var(--accent-light); }
-.perso-run-stale { border-left-color: var(--warn); background: var(--warn-bg); }
 .perso-spin { display: inline-block; animation: perso-spin 1.2s linear infinite; }
 @keyframes perso-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .perso-spin { animation: none; } }
@@ -2364,6 +2373,9 @@ main.container:focus { outline: none; }
   background: var(--accent-bg);
   color: var(--fg);
 }
+/* Tri interrompu : couleur d'alerte (revue UX m1 ; la règle .perso-run l'écrasait). */
+.perso-run.perso-run-stale { border-left-color: var(--warn); background: var(--warn-bg); }
+.perso-run-stale .perso-cmd { margin-top: 6px; }
 .perso-page .news-error { margin-bottom: 18px; }
 .perso-empty-title { color: var(--fg); font-weight: 600; }
 /* Le code du bloc de commande n'a pas de second fond (revue UX L25, m5). */

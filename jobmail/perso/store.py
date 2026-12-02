@@ -19,6 +19,11 @@ from __future__ import annotations
 
 import sqlite3
 from dataclasses import dataclass
+from datetime import datetime, timezone
+
+# Organismes de crédit : leurs avis d'échéance ou de prélèvement ne sont jamais des virements
+# (L26). Une seule liste, celle du classement, sert aussi à la migration.
+from .sanitize import CREDITORS
 
 _ITEMS_COLUMNS = """
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -97,9 +102,6 @@ _RUN_COLUMNS = {
     "echeance_count": "INTEGER NOT NULL DEFAULT 0",
 }
 
-# Organismes de crédit : leurs avis d'échéance ou de prélèvement ne sont jamais des virements
-# (L26). Les noms sont ceux fixés par sanitize.KNOWN_ORGANISATIONS.
-CREDITORS = ("Sofinco", "Cofidis", "Floa", "Carrefour Banque")
 
 
 @dataclass(slots=True)
@@ -140,12 +142,50 @@ def _migrate(conn: sqlite3.Connection) -> None:
         if name not in have:
             conn.execute(f"ALTER TABLE perso_runs ADD COLUMN {name} {decl}")
     # Un « virement » d'un organisme de crédit, gardé par un tri d'avant L26, est une échéance.
-    marks = ", ".join("?" for _ in CREDITORS)
+    creditors = sorted(CREDITORS)
+    marks = ", ".join("?" for _ in creditors)
     conn.execute(
         f"UPDATE perso_items SET kind = 'echeance', objet = '' "
         f"WHERE kind = 'virement' AND organisme IN ({marks})",
-        CREDITORS,
+        creditors,
     )
+    _recount_deadlines(conn)
+
+
+def _utc(iso: str) -> str:
+    """Heure ISO d'un tri (avec fuseau) au format de `created_at` (UTC, SQLite)."""
+    moment = datetime.fromisoformat(iso)
+    if moment.tzinfo is None:
+        moment = moment.astimezone()
+    return moment.astimezone(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+
+
+def _recount_deadlines(conn: sqlite3.Connection) -> None:
+    """Bilan d'un tri d'avant L26 (revue UX m2) : il comptait en virements les avis des
+    organismes de crédit, devenus des échéances. Ses échéances sont les lignes de type
+    « echeance » enregistrées pendant le tri ; elles quittent le compte des virements.
+
+    Un tri d'après L26 compte lui-même ses échéances : seul un tri fini sans aucune échéance
+    comptée est repris, et une fois repris il en a, donc la réparation ne joue qu'une fois."""
+    runs = conn.execute(
+        "SELECT id, started_at, finished_at FROM perso_runs "
+        "WHERE finished_at IS NOT NULL AND echeance_count = 0 AND virement_count > 0"
+    ).fetchall()
+    for run_id, started_at, finished_at in runs:
+        try:
+            window = (_utc(started_at), _utc(finished_at))
+        except ValueError:
+            continue
+        (count,) = conn.execute(
+            "SELECT COUNT(*) FROM perso_items WHERE kind = 'echeance' AND created_at BETWEEN ? AND ?",
+            window,
+        ).fetchone()
+        if count:
+            conn.execute(
+                "UPDATE perso_runs SET echeance_count = ?, virement_count = MAX(0, virement_count - ?) "
+                "WHERE id = ?",
+                (count, count, run_id),
+            )
 
 
 def get_cursor(conn: sqlite3.Connection, path: str) -> dict | None:

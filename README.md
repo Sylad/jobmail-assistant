@@ -312,7 +312,10 @@ python -m jobmail classify
 Thunderbird MBOX files (`PERSO_MBOX_GLOBS`, comma-separated globs; empty = the
 `CLEANER_MBOX_GLOBS` boxes) with the existing incremental MBOX reader and asks the
 local model (`LLM_PROVIDER=ollama`, `OLLAMA_MODEL`) to sort each new mail into
-appointment, statement, transfer or other. Results show on `/tri-perso`.
+appointment, statement, transfer, deadline (« échéance ») or other. Results show on
+`/tri-perso`: appointments, transfers, then statements and deadlines, side by side
+in up to three balanced columns on a computer (a long list continues in the next
+column), one column on a phone.
 
 - **Named organisations** (`jobmail/perso/sanitize.py`, `KNOWN_ORGANISATIONS`):
   La Banque Postale (livrets included), Sofinco, Cofidis, Floa, Carrefour Banque
@@ -320,6 +323,25 @@ appointment, statement, transfer or other. Results show on `/tri-perso`.
   banks counts even if the model said « other »; a France Travail payment notice
   (« avis de paiement / de virement ») becomes « Virement France Travail reçu le … »
   or « annoncé pour le … », with the date and never the amount.
+- **Transfers are money received only** (`PAYERS`, France Travail). A payment,
+  direct-debit or instalment notice from a credit organisation (`CREDITORS` in
+  `sanitize.py`: Sofinco, Cofidis, Floa, Carrefour Banque) is a deadline,
+  « Échéance ou prélèvement X le … », listed with the statements (a statement
+  notice stays a statement), never a transfer, whatever the model said. Transfers kept by a run before L26 from one
+  of these organisations are turned into deadlines when the database opens, and
+  that run's summary moves them from its transfer count to its deadline count.
+- **Appointments worth listing**: a mail that talks about an appointment but
+  gives neither a date nor a place, or an advertisement inviting you to « prendre
+  rendez-vous », is not kept; older rows without date or place are no longer
+  shown. An appointment with a place but no date shows its sender, to find the mail in
+  Thunderbird. Upcoming appointments come first (nearest at the top); past ones
+  are folded at the bottom of the section.
+- **Sort in progress**: while `jobmail perso` runs, the page shows « Tri en
+  cours » with the share of the boxes read and the counts so far; it polls
+  `/api/tri-perso/statut` every 5 s and reloads on the summary when the run ends.
+  A run that has not written its progress for 15 minutes (`PERSO_STALE_MINUTES`)
+  is shown as interrupted, in the alert colour, with the command to run it again
+  (it resumes where it stopped).
 
 - **Local AI only**: with `LLM_PROVIDER=claude` or `openai` the command (exit 2)
   and the classifier refuse to run; `mock` uses fixed demo rules, no AI. If

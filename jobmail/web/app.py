@@ -73,9 +73,16 @@ from .links import build_preferred_offer_terms, extract_offer_links
 PERSO_STALE_MINUTES = 15
 
 
+def _nombre(n) -> str:
+    """Nombre à la française : « 1 234 ». Milliers séparés par une espace insécable (U+00A0) :
+    l'espace fine (U+202F) ne fait que 2 px avec Inter et « 1 234 » se lisait « 1234 »
+    (revue UX L26, m3). Filtre `nombre` des gabarits et bandeau du tri en cours."""
+    return f"{int(n or 0):,}".replace(",", "\u00a0")
+
+
 def _plural(n: int, one: str, many: str) -> str:
-    """« 1 virement », « 1 240 mails classés » (milliers séparés par une espace fine)."""
-    return f"{n:,}".replace(",", "\u202f") + " " + (one if n <= 1 else many)
+    """« 1 virement », « 1 240 mails classés »."""
+    return _nombre(n) + " " + (one if n <= 1 else many)
 
 
 def _pipeline_process_active() -> tuple[bool, int | None]:
@@ -267,7 +274,7 @@ templates.env.filters["format_day"] = format_day
 templates.env.filters["format_weekday_day"] = format_weekday_day
 templates.env.filters["capitalize_first"] = lambda v: (str(v)[:1].upper() + str(v)[1:]) if v else ""
 # L25 : « 09:30 » → « 9 h 30 » (usage français) ; « 14:00 » → « 14 h 00 ».
-templates.env.filters["nombre"] = lambda n: f"{int(n or 0):,}".replace(",", "\u202f")
+templates.env.filters["nombre"] = _nombre
 templates.env.filters["heure_fr"] = lambda v: f"{int(str(v)[:2])} h {str(v)[3:5]}" if v else ""
 
 _STATUS_FR = {"new": "Nouvelle", "interesting": "Intéressante", "ignored": "Ignorée", "replied": "Répondue"}

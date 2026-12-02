@@ -8,14 +8,14 @@ Critères d'acceptation du lot, chacun testé ici :
    parle de « rendez-vous » est écarté ;
 4. rendez-vous à venir d'abord (le plus proche en haut), passés en bas, repliés ;
 5. même action principale sur chaque carte (le fichier .ics quand il existe) ;
-6. les trois sections côte à côte dès 840 px, une colonne sous 600 px (règles CSS ; les
-   mesures de boîtes à 390, 1280 et 1920 px sont dans le rapport du lot).
+6. les trois sections coulent dans des colonnes équilibrées, au plus trois, comptées sur la
+   largeur de la grille (règles CSS ici ; boîtes mesurées par tests/test_perso_l26_colonnes.py).
 """
 from __future__ import annotations
 
 import re
 import sqlite3
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
@@ -28,6 +28,7 @@ from fastapi.testclient import TestClient
 
 from jobmail.config import Settings
 from jobmail.web import app as web_app
+from jobmail.web.dates import format_weekday_day
 from tests.test_perso import (
     FRANCE_TRAVAIL,
     RDV_GARAGE,
@@ -122,10 +123,14 @@ def test_a_silent_run_is_shown_as_interrupted(client, settings):
         store.start_run(conn, started_at=old, classifier="x")
     html = client.get("/tri-perso").text
     assert "sans doute été interrompu" in _text(html) and "data-perso-running" not in html
-    assert client.get("/api/tri-perso/statut").json() == {
-        "running": False, "stale": True, "text": client.get("/api/tri-perso/statut").json()["text"],
-        "percent": None, "run_id": 1,
+    state = client.get("/api/tri-perso/statut").json()
+    assert {k: v for k, v in state.items() if k != "text"} == {
+        "running": False, "stale": True, "percent": None, "run_id": 1,
     }
+    started = format_weekday_day(old)
+    assert state["text"].startswith(f"Le tri commencé le {started} ne donne plus de nouvelles depuis ")
+    assert "sans doute été interrompu (0 mail classé avant l'arrêt)" in state["text"]
+    assert "Tri en cours" not in state["text"]
 
 
 # ── 2. organismes de crédit : jamais de virement ──────────────────────────────
@@ -299,7 +304,10 @@ def _media(min_width: int) -> str:
     return m.group(1) if m else ""
 
 
-def test_three_columns_from_840_one_under_600(client, settings):
+def test_sections_flow_in_columns_sized_by_the_grid_not_the_window(client, settings):
+    """Revue UX M1 et m4 : colonnes qui se remplissent, comptées sur la largeur de la grille
+    (barre latérale ôtée), au plus trois. Les boîtes sont mesurées dans Chromium par
+    tests/test_perso_l26_colonnes.py."""
     _insert(settings, "f", kind="releve", organisme="La Banque Postale")
     html = client.get("/tri-perso").text
     columns = html.split('<div class="perso-columns">', 1)[1]
@@ -307,6 +315,116 @@ def test_three_columns_from_840_one_under_600(client, settings):
         assert f'aria-labelledby="{section}"' in columns.split("Déjà traités")[0]
     assert re.search(r"\.perso-page \{ max-width: none; \}", CSS)
     base = re.search(r"\.perso-columns \{[^}]*\}", CSS).group(0)
-    assert "grid-template-columns: minmax(0, 1fr)" in base
-    assert "repeat(3, minmax(0, 1fr))" in _media(840)
-    assert "repeat(2, minmax(0, 1fr))" in _media(600)
+    width, most = re.search(r"columns: (\d+(?:\.\d+)?)rem (\d+);", base).groups()
+    assert float(width) * 16 >= 288 and most == "3"
+    assert "grid-template-columns" not in base
+    medias = re.findall(r"(?ms)^@media[^{]*\{.*?^\}", CSS)
+    assert medias and not [m for m in medias if ".perso-columns" in m]
+    # On coupe entre deux cartes, jamais dans une carte.
+    assert re.search(r"\.perso-columns \.perso-item,[^{]*\{ break-inside: avoid; \}", CSS)
+
+
+# ── Corrections de revue (L26) ────────────────────────────────────────────────
+
+def _rule(selector: str) -> tuple[int, str]:
+    """(position, corps) de la dernière règle dont le sélecteur est exactement `selector`."""
+    found = list(re.finditer(r"(?m)^%s \{([^}]*)\}" % re.escape(selector), CSS))
+    assert found, selector
+    return found[-1].start(), found[-1].group(1)
+
+
+def test_an_interrupted_run_has_the_alert_colour_and_the_command(client, settings):
+    old = (datetime.now().astimezone() - timedelta(hours=2)).isoformat()
+    with connect(settings.db_path) as conn:
+        store.start_run(conn, started_at=old, classifier="x")
+    html = client.get("/tri-perso").text
+    banner = html.split('class="perso-run perso-run-stale"', 1)[1].split("</div>", 1)[0]
+    assert "<code>.venv/bin/python -m jobmail perso</code>" in banner
+    # La couleur d'alerte gagne sur .perso-run : sélecteur plus précis, ou règle placée après.
+    pos_run, run_body = _rule(".perso-run")
+    pos_stale, stale_body = _rule(".perso-run.perso-run-stale")
+    assert "background: var(--accent-bg)" in run_body
+    assert "background: var(--warn-bg)" in stale_body and "border-left-color: var(--warn)" in stale_body
+    assert not re.search(r"(?m)^\.perso-run-stale \{", CSS)  # l'ancienne règle, écrasée
+
+
+def test_a_running_banner_writes_the_count_like_the_summary(client, settings):
+    with connect(settings.db_path) as conn:
+        run_id = store.start_run(conn, started_at=datetime.now().astimezone().isoformat(), classifier="x")
+        store.update_progress(conn, run_id, {"updated_at": datetime.now().astimezone().isoformat(),
+                                             "bytes_total": 10, "bytes_done": 1, "classified": 1234,
+                                             "virement": 1500, "releve": 7})
+    nombre = web_app.templates.env.filters["nombre"]
+    assert nombre(1234) == "1\u00a0234"  # espace insécable : l'espace fine ne se voit pas
+    html = client.get("/tri-perso").text
+    api = client.get("/api/tri-perso/statut").json()["text"]
+    for text in (html, api):
+        assert f"{nombre(1234)} mails classés" in text and f"{nombre(1500)} virements" in text
+        assert "1234" not in text and "1500" not in text and "7 relevés" in text
+    with connect(settings.db_path) as conn:
+        store.finish_run(conn, run_id, datetime.now().astimezone().isoformat(), {"classified": 999})
+    assert "999 nouveaux mails" in _text(client.get("/tri-perso").text)
+
+
+def _old_run(conn, *, start: datetime, minutes: int, virements: int, echeances: int = 0) -> int:
+    run_id = store.start_run(conn, started_at=start.isoformat(timespec="seconds"), classifier="x")
+    store.finish_run(conn, run_id, (start + timedelta(minutes=minutes)).isoformat(timespec="seconds"),
+                     {"classified": 50, "virement": virements, "echeance": echeances, "releve": 2})
+    return run_id
+
+
+def _created(conn, key: str, when: datetime) -> None:
+    utc = when.astimezone(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+    conn.execute("UPDATE perso_items SET created_at = ? WHERE mail_key = ?", (utc, key))
+
+
+def test_the_summary_says_what_the_lists_show_after_the_migration(client, settings):
+    """Revue UX m2 : un tri d'avant L26 avait compté les avis Sofinco en virements ; une fois
+    ces lignes changées en échéances, son bilan doit le dire aussi."""
+    start = datetime(2026, 11, 30, 21, 0).astimezone()
+    with connect(settings.db_path) as conn:
+        first = _old_run(conn, start=start - timedelta(days=1), minutes=10, virements=1)
+        last = _old_run(conn, start=start, minutes=60, virements=3)
+        for key, org, when in (("a", "Sofinco", start + timedelta(minutes=5)),
+                               ("b", "Cofidis", start + timedelta(minutes=50)),
+                               ("c", "France Travail", start + timedelta(minutes=6)),
+                               ("d", "Floa", start - timedelta(days=1, minutes=-5))):
+            store.insert_item(conn, key, {"kind": "virement", "mail_date": "2026-11-20T10:00:00",
+                                          "organisme": org, "objet": "annoncé"})
+            _created(conn, key, when)
+        # Le CHECK de la base d'avant L26 est déjà levé : seule la conversion reste à faire.
+    init_db(settings.db_path)
+    init_db(settings.db_path)  # rejouée : rien ne bouge deux fois
+    with connect(settings.db_path) as conn:
+        runs = {r["id"]: (r["virement_count"], r["echeance_count"])
+                for r in conn.execute("SELECT * FROM perso_runs").fetchall()}
+    assert runs == {first: (0, 1), last: (1, 2)}
+    text = _text(client.get("/tri-perso").text)
+    assert "1 virement, 2 relevés et 2 échéances repérés" in text
+    assert len(re.findall(r"Échéance ou prélèvement", text)) == 3
+    assert len(re.findall(r"Virement France Travail", text)) == 1
+
+
+def test_the_summary_of_a_run_after_l26_is_left_alone(settings):
+    """Un tri d'après L26 a déjà compté ses échéances : la réparation ne le touche pas, même
+    si un virement d'un créancier tombe dans son créneau."""
+    start = datetime(2026, 12, 2, 7, 0).astimezone()
+    with connect(settings.db_path) as conn:
+        run = _old_run(conn, start=start, minutes=30, virements=2, echeances=1)
+        store.insert_item(conn, "e", {"kind": "echeance", "mail_date": "2026-11-20T10:00:00",
+                                      "organisme": "Sofinco"})
+        _created(conn, "e", start + timedelta(minutes=3))
+    init_db(settings.db_path)
+    with connect(settings.db_path) as conn:
+        row = conn.execute("SELECT virement_count, echeance_count FROM perso_runs WHERE id = ?",
+                           (run,)).fetchone()
+    assert tuple(row) == (2, 1)
+
+
+def test_one_list_of_creditors():
+    """Revue de code (mineur 2) : la migration et le classement lisent la même liste."""
+    from jobmail.perso import sanitize
+
+    assert not hasattr(store, "CREDITORS") or store.CREDITORS is sanitize.CREDITORS
+    source = (Path(__file__).resolve().parents[1] / "jobmail/perso/store.py").read_text(encoding="utf-8")
+    assert "Sofinco" not in source
