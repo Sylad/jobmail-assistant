@@ -288,13 +288,14 @@ lots:
   - id: L26
     title: "Suite de L25, tri perso (D-1 du registre de jobmail, D-50 du registre parent) : bandeau « Tri en cours… » pendant un tri puis bilan ; virements réservés à l'argent reçu, créanciers en échéance/prélèvement ; rendez-vous sans date ni lieu écartés ou avec objet nettoyé ; rendez-vous à venir d'abord, passés repliés ; même action principale sur chaque carte ; page qui utilise la largeur (sections côte à côte dès 840 px)"
     public: "Tri perso : tri en cours, virements justes, rendez-vous utiles, page plus large"
-    status: doing
+    status: done
     estimate: 1
     visible: true
     created: 2026-12-02
     started: 2026-12-02
-    review: { date: 2026-12-02, verdict: "conforme après 1 correction : README section Tri perso n'a pas suivi le lot ; 3 mineurs (créanciers en double sanitize.py:179/store.py:102, assertion text==text, CLAUDE.md) (tmp/lead/revue-L26.md)", commit: 07c1c108b35b5752a6d4062be5c3110370914bfd }
-    ux: { date: 2026-12-02, verdict: "non conforme — 1 majeur : colonnes déséquilibrées à 1280 px (412/1183/2630 px, 45 % de grille vide) ; 4 mineurs (bandeau interrompu sans couleur, bilan 16 virements contre 8+8, 1234 sans espace, libellés sur 2 lignes 960-1100 px) ; page −48 % de hauteur à 1280, axe 0 (tmp/lead/ux-L26.md)" }
+    review: { date: 2026-12-02, verdict: "conforme (2e revue) — tmp/lead/revue-L26-2.md : 9 points des deux revues corrigés, 160 tests ciblés verts, test des colonnes vérifié rouge sur l'ancien style ; notes : _media morte (tests/test_perso_l26.py:302), pos_run/pos_stale lus sans comparaison", commit: cc0e0a00e4ffaf78290586d7c2a27c9f0e028ef9 }
+    ux: { date: 2026-12-02, verdict: "conforme (2e revue) — tmp/lead/ux-L26-2.md : à 1280 colonnes 1477/1477/1362 px, vide 5,7 % (avant 45 %), page 2 écrans au lieu de 3 ; tri interrompu en alerte, tri en cours visible ; axe 0 violation. Notes : colonne qui continue une section sans titre ; à 2560 px 720 px vides (plafond main 1600 px commun à l'app, à trancher par Sylvain)" }
+    finished: 2026-12-02
 acknowledged:
   - { sha: 2451f61971a86025ad35b3fc833393a169f87b47, subject: "plan: visible: true sur les lots « Revue UX — » (règle raf check de cadence L271)", date: 2026-10-23, reason: "plan seul : pose visible: true sur les revues UX, cite un lot du dépôt cadence" }
   - { sha: 0e0502c8025fe78d3c5953d7940013fede6a736d, subject: "config: la documentation suit le code (docs.sync) et l'étude de cas du projet est déclarée (docs.articles) — outillage cadence, lead 24-10", date: 2026-10-24, reason: "réglage d'outillage cadence (docs.sync, docs.articles), pas un lot du projet — lead 24-10" }

@@ -2,8 +2,8 @@
   "id": "D-1",
   "texte": "si j'avais une critique à faire, je suis pas UX, mais devoir scoller plusieur page alors que 2/3 de l'écran sont vide, je trouve pas ca top",
   "date": "2026-12-02",
-  "etat": "ouverte",
-  "preuve": null,
+  "etat": "livrée",
+  "preuve": "L26 commits a3cfe9c et cc0e0a0 ; 2e revue UX tmp/lead/ux-L26-2.md (02-12) : à 1280 px colonnes 1477/1477/1362 px, grille vide 5,7 % au lieu de 45 %, page de 2 écrans au lieu de 3 ; à 1920 px 1354/1354/1297 px",
   "lots": [
     "L26"
   ],
