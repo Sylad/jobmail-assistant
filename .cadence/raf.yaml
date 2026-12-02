@@ -293,6 +293,8 @@ lots:
     visible: true
     created: 2026-12-02
     started: 2026-12-02
+    review: { date: 2026-12-02, verdict: "conforme après 1 correction : README section Tri perso n'a pas suivi le lot ; 3 mineurs (créanciers en double sanitize.py:179/store.py:102, assertion text==text, CLAUDE.md) (tmp/lead/revue-L26.md)", commit: 07c1c108b35b5752a6d4062be5c3110370914bfd }
+    ux: { date: 2026-12-02, verdict: "non conforme — 1 majeur : colonnes déséquilibrées à 1280 px (412/1183/2630 px, 45 % de grille vide) ; 4 mineurs (bandeau interrompu sans couleur, bilan 16 virements contre 8+8, 1234 sans espace, libellés sur 2 lignes 960-1100 px) ; page −48 % de hauteur à 1280, axe 0 (tmp/lead/ux-L26.md)" }
 acknowledged:
   - { sha: 2451f61971a86025ad35b3fc833393a169f87b47, subject: "plan: visible: true sur les lots « Revue UX — » (règle raf check de cadence L271)", date: 2026-10-23, reason: "plan seul : pose visible: true sur les revues UX, cite un lot du dépôt cadence" }
   - { sha: 0e0502c8025fe78d3c5953d7940013fede6a736d, subject: "config: la documentation suit le code (docs.sync) et l'étude de cas du projet est déclarée (docs.articles) — outillage cadence, lead 24-10", date: 2026-10-24, reason: "réglage d'outillage cadence (docs.sync, docs.articles), pas un lot du projet — lead 24-10" }
