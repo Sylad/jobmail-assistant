@@ -61,6 +61,11 @@ def _insert(settings, key: str, **item) -> None:
         store.insert_item(conn, key, {"mail_date": "2026-11-20T10:00:00", **item})
 
 
+def _day(offset: int) -> str:
+    """Date ISO à `offset` jours d'aujourd'hui."""
+    return (date.today() + timedelta(days=offset)).isoformat()
+
+
 def _cards(html: str) -> list[tuple[str, str]]:
     """(id, contenu) de chaque carte de la page, dans l'ordre du document."""
     return re.findall(r'<li class="plan-lot perso-item" id="perso-(\d+)">(.*?)</li>', html, re.S)
@@ -236,8 +241,7 @@ def test_no_card_without_date_place_and_subject(client, settings):
 # ── 4. ordre : à venir (le plus proche en haut), puis passés repliés ──────────
 
 def test_upcoming_first_nearest_on_top_then_past_folded(client, settings):
-    today = date.today()
-    d = lambda n: (today + timedelta(days=n)).isoformat()  # noqa: E731
+    d = _day
     _insert(settings, "far", kind="rdv", objet="Loin", rdv_date=d(30))
     _insert(settings, "past-old", kind="rdv", objet="Ancien", rdv_date=d(-40))
     _insert(settings, "near", kind="rdv", objet="Proche", rdv_date=d(2), rdv_time="09:00")
@@ -254,7 +258,7 @@ def test_upcoming_first_nearest_on_top_then_past_folded(client, settings):
 
 
 def test_marking_a_past_appointment_done_keeps_the_fold_open_on_the_next(client, settings):
-    d = lambda n: (date.today() + timedelta(days=n)).isoformat()  # noqa: E731
+    d = _day
     _insert(settings, "p1", kind="rdv", objet="Hier", rdv_date=d(-1))
     _insert(settings, "p2", kind="rdv", objet="Avant-hier", rdv_date=d(-2))
     first = int(_cards(client.get("/tri-perso").text)[0][0])
@@ -269,7 +273,7 @@ def test_marking_a_past_appointment_done_keeps_the_fold_open_on_the_next(client,
 # ── 5. même action principale sur chaque carte ────────────────────────────────
 
 def test_same_main_action_on_every_card(client, settings):
-    d = lambda n: (date.today() + timedelta(days=n)).isoformat()  # noqa: E731
+    d = _day
     _insert(settings, "a", kind="rdv", objet="Révision", rdv_date=d(3))
     _insert(settings, "b", kind="rdv", objet="Passé", rdv_date=d(-3))
     _insert(settings, "c", kind="rdv", objet="Sans date", lieu="1 place X")
