@@ -285,6 +285,14 @@ lots:
     review: { date: 2026-12-01, verdict: "conforme lead 01-12 22 h 28 : correction 1d27c58 vérifiée — tests ciblés verts ; essais : « Mensualité 350 » → « Mensualité », « Facture 89.90 à régler » → « Facture à régler », heures et dates gardées, IBAN retiré sans couper la suite ; 6 organismes reconnus", commit: 1d27c588bcae072fa61d4ab3233990c624c57e4f }
     ux: { date: 2026-12-01, verdict: "conforme revue UX 01-12 (2e) : M1, M2, m2-m5 corrigés et mesurés ; 3 notes mineures (message de virement ambigu, 18 px à 390, Plan sur 2 rangées à 320) — tmp/lead/ux-L25-b.md" }
     finished: 2026-12-01
+  - id: L26
+    title: "Suite de L25, tri perso (D-1 du registre de jobmail, D-50 du registre parent) : bandeau « Tri en cours… » pendant un tri puis bilan ; virements réservés à l'argent reçu, créanciers en échéance/prélèvement ; rendez-vous sans date ni lieu écartés ou avec objet nettoyé ; rendez-vous à venir d'abord, passés repliés ; même action principale sur chaque carte ; page qui utilise la largeur (sections côte à côte dès 840 px)"
+    public: "Tri perso : tri en cours visible, virements justes, rendez-vous utiles, page sur toute la largeur"
+    status: doing
+    estimate: 1
+    visible: true
+    created: 2026-12-02
+    started: 2026-12-02
 acknowledged:
   - { sha: 2451f61971a86025ad35b3fc833393a169f87b47, subject: "plan: visible: true sur les lots « Revue UX — » (règle raf check de cadence L271)", date: 2026-10-23, reason: "plan seul : pose visible: true sur les revues UX, cite un lot du dépôt cadence" }
   - { sha: 0e0502c8025fe78d3c5953d7940013fede6a736d, subject: "config: la documentation suit le code (docs.sync) et l'étude de cas du projet est déclarée (docs.articles) — outillage cadence, lead 24-10", date: 2026-10-24, reason: "réglage d'outillage cadence (docs.sync, docs.articles), pas un lot du projet — lead 24-10" }
