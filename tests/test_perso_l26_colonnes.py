@@ -21,7 +21,11 @@ import pytest
 from jobmail.db import connect
 from jobmail.perso import store
 from jobmail.web import app as web_app
-from tests.test_texte_agrandi import base_url, page  # noqa: F401 (fixtures)
+from tests import test_texte_agrandi as chromium
+
+# Fixtures du serveur de test et de l'onglet Chromium, partagées avec tests/test_texte_agrandi.py.
+base_url = chromium.base_url
+page = chromium.page
 
 pytestmark = pytest.mark.usefixtures("perso_items")
 
@@ -98,7 +102,7 @@ MEASURE = r"""
 """
 
 
-def _measure(page, base_url, width: int) -> dict:  # noqa: F811
+def _measure(page, base_url, width: int) -> dict:
     page.send("Emulation.setDeviceMetricsOverride", width=width, height=900, deviceScaleFactor=1, mobile=False)
     page.send("Page.navigate", url=f"{base_url}/tri-perso")
     page.wait_for("document.readyState === 'complete' && !!document.querySelector('.perso-columns .perso-item')")
@@ -113,7 +117,7 @@ def _empty_share(columns: list[dict]) -> float:
 
 
 @pytest.mark.parametrize("width", [1280, 1920])
-def test_three_balanced_columns_on_a_computer(page, base_url, width):  # noqa: F811
+def test_three_balanced_columns_on_a_computer(page, base_url, width):
     m = _measure(page, base_url, width)
     heights = [c["height"] for c in m["columns"]]
     assert len(m["columns"]) == 3, m["columns"]
@@ -122,13 +126,13 @@ def test_three_balanced_columns_on_a_computer(page, base_url, width):  # noqa: F
 
 
 @pytest.mark.parametrize("width", [960, 1024, 1100, 1280, 1920])
-def test_no_button_label_on_two_lines(page, base_url, width):  # noqa: F811
+def test_no_button_label_on_two_lines(page, base_url, width):
     m = _measure(page, base_url, width)
     wrapped = [b["text"] for b in m["buttons"] if b["lines"] > 1]
     assert m["buttons"] and not wrapped, (width, m["columns"], wrapped)
     assert m["scroll"] == 0
 
 
-def test_one_column_on_a_phone(page, base_url):  # noqa: F811
+def test_one_column_on_a_phone(page, base_url):
     m = _measure(page, base_url, 390)
     assert len(m["columns"]) == 1 and m["scroll"] == 0
