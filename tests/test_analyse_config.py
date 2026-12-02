@@ -6,7 +6,7 @@ Ce que le test garde :
   tout ajout de dépendance serait refusé) ;
 - les seuils sont ceux de cadence : C901 à 15, PLR0913 à 5 arguments, PLR0912 / PLR0915 actifs ;
 - la base figée existe (`.cadence/analyse/ruff.json`) ;
-- la CI joue exactement les commandes de la porte (orchestrate.test et le ruff de orchestrate.build) ;
+- la CI joue exactement les commandes de la porte (porte.test et le ruff de porte.build) ;
 - L24 : ESLint et vue-tsc déclarés pour frontend/ (`dir: frontend`), outils en devDependencies, seuils de
   taille de cadence effectifs sur un .ts et un .vue (`eslint --print-config`, sauté sans node_modules).
 """
@@ -73,7 +73,7 @@ def _ci_run_steps() -> list[str]:
 
 
 def test_ci_plays_the_gate_commands():
-    orch = _cadence()["orchestrate"]
+    orch = _cadence()["porte"]
     runs = _ci_run_steps()
     assert orch["test"] in runs, f"la CI doit jouer {orch['test']!r}, elle joue {runs!r}"
     ruff_gate = orch["build"].split("&&")[0].strip()
