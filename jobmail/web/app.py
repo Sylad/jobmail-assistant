@@ -61,11 +61,21 @@ from ..models import RawEmail
 from ..perso import store as perso_store
 from ..perso.classifier import CLOUD_PROVIDERS as PERSO_REFUSED_PROVIDERS
 from ..perso.ics import IcsEvent, build_ics
+from ..perso.service import usable_appointment
 from ..pipeline import run as run_pipeline
 from . import news as news_mod
 from . import plan_public
 from .dates import format_day, format_weekday_day
 from .links import build_preferred_offer_terms, extract_offer_links
+
+# Tri perso (L26) : un tri en cours sans nouvelles depuis ce délai a été interrompu. Il écrit
+# sa progression avant chaque mail, et un mail prend au plus 3 minutes à Ollama.
+PERSO_STALE_MINUTES = 15
+
+
+def _plural(n: int, one: str, many: str) -> str:
+    """« 1 virement », « 1 240 mails classés » (milliers séparés par une espace fine)."""
+    return f"{n:,}".replace(",", "\u202f") + " " + (one if n <= 1 else many)
 
 
 def _pipeline_process_active() -> tuple[bool, int | None]:
@@ -257,6 +267,7 @@ templates.env.filters["format_day"] = format_day
 templates.env.filters["format_weekday_day"] = format_weekday_day
 templates.env.filters["capitalize_first"] = lambda v: (str(v)[:1].upper() + str(v)[1:]) if v else ""
 # L25 : « 09:30 » → « 9 h 30 » (usage français) ; « 14:00 » → « 14 h 00 ».
+templates.env.filters["nombre"] = lambda n: f"{int(n or 0):,}".replace(",", "\u202f")
 templates.env.filters["heure_fr"] = lambda v: f"{int(str(v)[:2])} h {str(v)[3:5]}" if v else ""
 
 _STATUS_FR = {"new": "Nouvelle", "interesting": "Intéressante", "ignored": "Ignorée", "replied": "Répondue"}
@@ -1278,18 +1289,73 @@ def create_app() -> FastAPI:
             },
         )
 
-    def _perso_lists(items):
-        """Éléments à traiter, dans l'ordre de la page : rendez-vous, virements, relevés."""
-        rdv = [i for i in items if i.kind == "rdv" and not i.traite]
+    def _perso_lists(items, today: str | None = None):
+        """Éléments à traiter, dans l'ordre de la page (L26) : rendez-vous à venir (le plus
+        proche en haut, puis ceux sans date), rendez-vous passés (le plus récent en haut),
+        virements, relevés et échéances. Un rendez-vous sans date ni lieu n'est pas listé :
+        rien à reporter, et souvent un faux positif d'un tri d'avant L26."""
+        today = today or datetime.now().date().isoformat()
+        rdv = [i for i in items if i.kind == "rdv" and not i.traite and usable_appointment(i)]
+        upcoming = sorted(
+            (i for i in rdv if not i.rdv_date or i.rdv_date >= today),
+            key=lambda i: (not i.rdv_date, i.rdv_date, i.rdv_time, i.mail_date),
+        )
+        past = sorted(
+            (i for i in rdv if i.rdv_date and i.rdv_date < today),
+            key=lambda i: (i.rdv_date, i.rdv_time), reverse=True,
+        )
         virements = sorted(
             (i for i in items if i.kind == "virement" and not i.traite),
             key=lambda i: (i.rdv_date or i.mail_date[:10], i.mail_date), reverse=True,
         )
         releves = sorted(
-            (i for i in items if i.kind == "releve" and not i.traite),
+            (i for i in items if i.kind in ("releve", "echeance") and not i.traite),
             key=lambda i: i.mail_date, reverse=True,
         )
-        return rdv, virements, releves
+        return upcoming, past, virements, releves
+
+    def _perso_run_state(run: dict | None) -> dict | None:
+        """Un tri sans date de fin est en cours (L26) : la page le dit, avec sa progression,
+        au lieu du bilan d'un tri fini. Sans nouvelles depuis PERSO_STALE_MINUTES, il a été
+        interrompu (processus arrêté) et la page le dit aussi."""
+        if run is None or run.get("finished_at"):
+            return None
+        now = datetime.now().astimezone()
+        try:
+            seen = datetime.fromisoformat(run.get("updated_at") or run["started_at"])
+            if seen.tzinfo is None:
+                seen = seen.astimezone()
+        except ValueError:
+            seen = now
+        started = run["started_at"]
+        start_time = started[11:16] if len(started) >= 16 else ""
+        total, done = run.get("bytes_total") or 0, run.get("bytes_done") or 0
+        percent = min(100, done * 100 // total) if total else None
+        counts = (
+            _plural(run.get("classified_count") or 0, "mail classé", "mails classés"),
+            _plural(run.get("rdv_count") or 0, "rendez-vous", "rendez-vous"),
+            _plural(run.get("virement_count") or 0, "virement", "virements"),
+            _plural(run.get("releve_count") or 0, "relevé", "relevés"),
+            _plural(run.get("echeance_count") or 0, "échéance", "échéances"),
+        )
+        found = f"{counts[0]} ; repérés pour l'instant : {', '.join(counts[1:4])} et {counts[4]}."
+        if now - seen > timedelta(minutes=PERSO_STALE_MINUTES):
+            return {
+                "stale": True,
+                "text": (
+                    f"Le tri commencé le {format_weekday_day(started)} ne donne plus de nouvelles "
+                    f"depuis {seen.hour} h {seen.minute:02d} : il a sans doute été interrompu "
+                    f"({counts[0]} avant l'arrêt). Relancez-le : il reprend où il s'est arrêté."
+                ),
+                "percent": percent,
+            }
+        heure = f" à {int(start_time[:2])} h {start_time[3:5]}" if start_time else ""
+        progress = f" — {percent} % des boîtes lus" if percent is not None else ""
+        return {
+            "stale": False,
+            "text": f"Tri en cours, commencé le {format_weekday_day(started)}{heure}{progress}. {found}",
+            "percent": percent,
+        }
 
     @app.get("/tri-perso", response_class=HTMLResponse)
     def tri_perso(request: Request, fait: int | None = Query(None), etat: str = Query("1")):
@@ -1298,8 +1364,8 @@ def create_app() -> FastAPI:
             last_run = perso_store.last_run(conn)
             skipped = perso_store.skipped_mails(conn)
         today = datetime.now().date().isoformat()
-        rdv, virements, releves = _perso_lists(items)
-        done = [i for i in items if i.traite]
+        rdv, rdv_past, virements, releves = _perso_lists(items, today)
+        done = [i for i in items if i.traite and (i.kind != "rdv" or usable_appointment(i))]
         # L25 (revue UX, M1) : après « Marquer comme traité », un message dit ce qui a changé.
         flash = None
         if fait is not None:
@@ -1318,6 +1384,8 @@ def create_app() -> FastAPI:
             "tri_perso.html",
             {
                 "rdv": rdv,
+                "rdv_past": rdv_past,
+                "running": _perso_run_state(last_run),
                 "virements": virements,
                 "releves": releves,
                 "done": done,
@@ -1334,6 +1402,21 @@ def create_app() -> FastAPI:
                 "imap_enabled": settings.imap_enabled,
             },
         )
+
+    @app.get("/api/tri-perso/statut")
+    def tri_perso_statut():
+        """Scrutée par static/tri-perso.js pendant un tri (L26) : le bandeau suit la
+        progression, puis la page se recharge pour montrer le bilan."""
+        with connect(settings.db_path) as conn:
+            run = perso_store.last_run(conn)
+        state = _perso_run_state(run)
+        return {
+            "running": bool(state and not state["stale"]),
+            "stale": bool(state and state["stale"]),
+            "text": state["text"] if state else "",
+            "percent": state["percent"] if state else None,
+            "run_id": run["id"] if run else None,
+        }
 
     @app.get("/tri-perso/{item_id}/agenda.ics")
     def tri_perso_ics(item_id: int):

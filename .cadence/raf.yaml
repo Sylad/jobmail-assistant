@@ -287,7 +287,7 @@ lots:
     finished: 2026-12-01
   - id: L26
     title: "Suite de L25, tri perso (D-1 du registre de jobmail, D-50 du registre parent) : bandeau « Tri en cours… » pendant un tri puis bilan ; virements réservés à l'argent reçu, créanciers en échéance/prélèvement ; rendez-vous sans date ni lieu écartés ou avec objet nettoyé ; rendez-vous à venir d'abord, passés repliés ; même action principale sur chaque carte ; page qui utilise la largeur (sections côte à côte dès 840 px)"
-    public: "Tri perso : tri en cours visible, virements justes, rendez-vous utiles, page sur toute la largeur"
+    public: "Tri perso : tri en cours, virements justes, rendez-vous utiles, page plus large"
     status: doing
     estimate: 1
     visible: true

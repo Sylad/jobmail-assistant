@@ -18,7 +18,7 @@ from ..models import RawEmail
 
 logger = logging.getLogger(__name__)
 
-CATEGORIES = ("rendez_vous", "releve", "virement", "autre")
+CATEGORIES = ("rendez_vous", "releve", "virement", "echeance", "autre")
 VIREMENT_STATES = ("recu", "annonce")
 CLOUD_PROVIDERS = frozenset({"claude", "openai"})
 
@@ -47,7 +47,7 @@ class MailUnreadable(RuntimeError):
 
 @dataclass(slots=True)
 class Classification:
-    categorie: str = "autre"  # rendez_vous | releve | virement | autre
+    categorie: str = "autre"  # rendez_vous | releve | virement | echeance | autre
     sante: bool = False
     organisme: str = ""
     objet: str = ""
@@ -83,12 +83,17 @@ PROMPT = """Tu tries le courrier personnel d'un particulier. Réponds UNIQUEMENT
 
 Catégories :
 - "rendez_vous" : le mail fixe, confirme ou rappelle un rendez-vous à une date précise
-  (médecin, administration, garage, banque, entretien…). Pas une publicité ni un webinaire.
+  (médecin, administration, garage, banque, entretien…). Pas une publicité ni un webinaire :
+  un mail commercial qui invite à « prendre rendez-vous » ou à « rendez-vous en magasin »
+  est "autre".
 - "releve" : une banque ou un organisme de crédit prévient qu'un relevé, un e-relevé,
   un récapitulatif ou un document de compte est disponible. Par exemple La Banque Postale
   (compte courant, livret A, LDD, CEL, PEL), Sofinco, Cofidis, Floa, Carrefour Banque.
-- "virement" : un organisme annonce un paiement ou un virement en votre faveur, par exemple
-  l'avis de paiement ou l'avis de virement de France Travail (ex-Pôle emploi).
+- "virement" : un organisme annonce un paiement ou un virement en votre faveur (de l'argent
+  REÇU), par exemple l'avis de paiement ou l'avis de virement de France Travail (ex-Pôle emploi).
+- "echeance" : un organisme de crédit (Sofinco, Cofidis, Floa, Carrefour Banque…) annonce une
+  échéance, une mensualité ou un prélèvement sur votre compte (de l'argent qui PART). Ce n'est
+  jamais un "virement".
 - "autre" : tout le reste (publicité, newsletter, facture, offre d'emploi, conversation…).
   Une offre commerciale de ces organismes (prêt, carte, promotion) est "autre".
 
@@ -101,7 +106,8 @@ Champs :
 - "heure" : heure de début au format HH:MM, heure de Paris ("" si inconnue).
 - "lieu" : adresse ou lieu du rendez-vous ("" si absent ou en visio).
 - "virement" : pour un virement, "recu" s'il a été fait, "annonce" s'il est à venir ;
-  "" sinon. Pour un virement, "date" est la date du virement.
+  "" sinon. Pour un virement, "date" est la date du virement ; pour une échéance, la date
+  du prélèvement.
 Ne recopie jamais un montant, un solde, un numéro de compte, d'IBAN ou de carte.
 Pour un mail de santé, ne recopie aucun motif ni aucun détail médical.
 
@@ -204,6 +210,7 @@ _MOCK_RDV = re.compile(r"rendez-vous|\brdv\b", re.IGNORECASE)
 _MOCK_RELEVE = re.compile(r"relev[ée]|r[ée]capitulatif|document.{0,20}disponible", re.IGNORECASE)
 _MOCK_DATE = re.compile(r"(\d{1,2})/(\d{1,2})/(\d{4})(?:\D{1,6}(\d{1,2})[h:](\d{2}))?")
 _MOCK_VIREMENT = re.compile(r"avis de (?:paiement|virement)|virement|paiement", re.IGNORECASE)
+_MOCK_ECHEANCE = re.compile(r"[ée]ch[ée]ance|pr[ée]l[èe]vement|mensualit[ée]", re.IGNORECASE)
 _MOCK_PLACE = re.compile(r"(?:adresse|lieu)\s*:\s*([^\n]+)", re.IGNORECASE)
 
 
@@ -231,11 +238,12 @@ class MockPersoClassifier(PersoClassifier):
             )
         if _MOCK_RELEVE.search(email.subject):
             return Classification(categorie="releve", sante=sante)
-        if _MOCK_VIREMENT.search(email.subject):
-            found = _MOCK_DATE.search(text)
-            day = ""
-            if found:
-                d, m, y = found.groups()[:3]
-                day = f"{int(y):04d}-{int(m):02d}-{int(d):02d}"
-            return Classification(categorie="virement", sante=sante, date=day)
+        for pattern, categorie in ((_MOCK_ECHEANCE, "echeance"), (_MOCK_VIREMENT, "virement")):
+            if pattern.search(email.subject):
+                found = _MOCK_DATE.search(text)
+                day = ""
+                if found:
+                    d, m, y = found.groups()[:3]
+                    day = f"{int(y):04d}-{int(m):02d}-{int(d):02d}"
+                return Classification(categorie=categorie, sante=sante, date=day)
         return Classification()

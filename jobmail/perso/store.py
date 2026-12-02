@@ -6,8 +6,9 @@
   même après un compactage Thunderbird qui remet le curseur à zéro — ne crée aucun doublon
   et ne repasse pas le mail au modèle. Seule l'empreinte est gardée, pas l'identifiant.
 - `perso_items` : seulement les champs extraits et nettoyés, jamais le corps ni le sujet
-  d'un mail. Pour un virement (kind « virement ») : `rdv_date` est la date du virement,
-  `objet` vaut « reçu » ou « annoncé », jamais de montant.
+  d'un mail. Pour un virement (kind « virement », argent reçu) : `rdv_date` est la date du
+  virement, `objet` vaut « reçu » ou « annoncé », jamais de montant. Pour une échéance ou un
+  prélèvement d'un organisme de crédit (kind « echeance », L26) : `rdv_date` est sa date.
 - `perso_runs` : chaque tri (début, fin, nombres, erreur), pour que la page dise ce qui a
   été fait et qu'un échec se voie.
 - `perso_failures` : mails que le modèle n'a pas su lire (réponse illisible, délai dépassé),
@@ -22,7 +23,7 @@ from dataclasses import dataclass
 _ITEMS_COLUMNS = """
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     mail_key TEXT NOT NULL UNIQUE,
-    kind TEXT NOT NULL CHECK (kind IN ('rdv', 'releve', 'virement')),
+    kind TEXT NOT NULL CHECK (kind IN ('rdv', 'releve', 'virement', 'echeance')),
     mail_date TEXT NOT NULL,
     organisme TEXT NOT NULL DEFAULT '',
     objet TEXT NOT NULL DEFAULT '',
@@ -64,7 +65,11 @@ CREATE TABLE IF NOT EXISTS perso_runs (
     error_detail TEXT NOT NULL DEFAULT '',
     virement_count INTEGER NOT NULL DEFAULT 0,
     failed_count INTEGER NOT NULL DEFAULT 0,
-    skipped_count INTEGER NOT NULL DEFAULT 0
+    skipped_count INTEGER NOT NULL DEFAULT 0,
+    bytes_total INTEGER NOT NULL DEFAULT 0,
+    bytes_done INTEGER NOT NULL DEFAULT 0,
+    updated_at TEXT,
+    echeance_count INTEGER NOT NULL DEFAULT 0
 );
 
 CREATE TABLE IF NOT EXISTS perso_failures (
@@ -86,7 +91,15 @@ _RUN_COLUMNS = {
     "virement_count": "INTEGER NOT NULL DEFAULT 0",
     "failed_count": "INTEGER NOT NULL DEFAULT 0",
     "skipped_count": "INTEGER NOT NULL DEFAULT 0",
+    "bytes_total": "INTEGER NOT NULL DEFAULT 0",
+    "bytes_done": "INTEGER NOT NULL DEFAULT 0",
+    "updated_at": "TEXT",
+    "echeance_count": "INTEGER NOT NULL DEFAULT 0",
 }
+
+# Organismes de crédit : leurs avis d'échéance ou de prélèvement ne sont jamais des virements
+# (L26). Les noms sont ceux fixés par sanitize.KNOWN_ORGANISATIONS.
+CREDITORS = ("Sofinco", "Cofidis", "Floa", "Carrefour Banque")
 
 
 @dataclass(slots=True)
@@ -109,11 +122,12 @@ def init_perso_db(conn: sqlite3.Connection) -> None:
 
 
 def _migrate(conn: sqlite3.Connection) -> None:
-    """Bases créées avant les virements et les mails sautés (L25, 01-12)."""
+    """Bases créées avant les virements et les mails sautés (L25, 01-12), puis avant les
+    échéances et la progression d'un tri (L26, 02-12)."""
     (items_sql,) = conn.execute(
         "SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'perso_items'"
     ).fetchone()
-    if "'virement'" not in items_sql:
+    if "'echeance'" not in items_sql:
         # SQLite ne modifie pas un CHECK : table recréée, lignes recopiées telles quelles.
         conn.executescript(
             "ALTER TABLE perso_items RENAME TO perso_items_old;"
@@ -125,6 +139,13 @@ def _migrate(conn: sqlite3.Connection) -> None:
     for name, decl in _RUN_COLUMNS.items():
         if name not in have:
             conn.execute(f"ALTER TABLE perso_runs ADD COLUMN {name} {decl}")
+    # Un « virement » d'un organisme de crédit, gardé par un tri d'avant L26, est une échéance.
+    marks = ", ".join("?" for _ in CREDITORS)
+    conn.execute(
+        f"UPDATE perso_items SET kind = 'echeance', objet = '' "
+        f"WHERE kind = 'virement' AND organisme IN ({marks})",
+        CREDITORS,
+    )
 
 
 def get_cursor(conn: sqlite3.Connection, path: str) -> dict | None:
@@ -236,26 +257,45 @@ def skipped_mails(conn: sqlite3.Connection) -> list[dict]:
 
 def start_run(conn: sqlite3.Connection, *, started_at: str, classifier: str) -> int:
     cur = conn.execute(
-        "INSERT INTO perso_runs (started_at, classifier) VALUES (?, ?)", (started_at, classifier)
+        "INSERT INTO perso_runs (started_at, classifier, updated_at) VALUES (?, ?, ?)",
+        (started_at, classifier, started_at),
     )
     return int(cur.lastrowid)
 
 
 def finish_run(conn: sqlite3.Connection, run_id: int, finished_at: str, counts: dict) -> None:
-    """`counts` : read, classified, rdv, releve, virement, failed, skipped (entiers) ; error
+    """`counts` : read, classified, rdv, releve, virement, echeance, failed, skipped (entiers) ; error
     (phrase française finie par un point, vide si tout va bien), error_kind (« ollama »,
     « boites » ou vide) et error_detail (texte technique, affiché en petit)."""
     conn.execute(
         """
         UPDATE perso_runs SET finished_at = ?, read_count = ?, classified_count = ?,
             rdv_count = ?, releve_count = ?, virement_count = ?, failed_count = ?,
-            skipped_count = ?, error = ?, error_kind = ?, error_detail = ?
+            skipped_count = ?, echeance_count = ?, error = ?, error_kind = ?, error_detail = ?
         WHERE id = ?
         """,
         (finished_at, counts.get("read", 0), counts.get("classified", 0), counts.get("rdv", 0),
          counts.get("releve", 0), counts.get("virement", 0), counts.get("failed", 0),
-         counts.get("skipped", 0), counts.get("error", ""), counts.get("error_kind", ""),
+         counts.get("skipped", 0), counts.get("echeance", 0), counts.get("error", ""), counts.get("error_kind", ""),
          counts.get("error_detail", ""), run_id),
+    )
+
+
+def update_progress(conn: sqlite3.Connection, run_id: int, progress: dict) -> None:
+    """Progression d'un tri en cours, pour que la page dise « Tri en cours » (L26).
+
+    `progress` : updated_at (heure ISO), bytes_total et bytes_done (octets des boîtes à lire
+    et déjà lus), et les nombres du moment (mêmes clés que `finish_run`)."""
+    conn.execute(
+        """
+        UPDATE perso_runs SET updated_at = ?, bytes_total = ?, bytes_done = ?, read_count = ?,
+            classified_count = ?, rdv_count = ?, releve_count = ?, virement_count = ?,
+            echeance_count = ?
+        WHERE id = ? AND finished_at IS NULL
+        """,
+        (progress.get("updated_at"), progress.get("bytes_total", 0), progress.get("bytes_done", 0),
+         *(progress.get(k, 0) for k in ("read", "classified", "rdv", "releve", "virement", "echeance")),
+         run_id),
     )
 
 

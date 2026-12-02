@@ -6,6 +6,10 @@
   n'est écrit dans un agenda : chaque rendez-vous daté propose un fichier .ics à ouvrir soi-même.
   Après « Marquer comme traité », la page revient sur l'élément suivant avec un message
   (role="status") et un bouton Annuler ; static/tri-perso.js garde la position et le focus.
+  L26 : pendant un tri, le bandeau dit « Tri en cours » avec la progression (scrutée par
+  tri-perso.js), puis le bilan ; rendez-vous à venir d'abord, passés repliés en bas ; une
+  seule action principale sur toutes les cartes (le fichier .ics) ; les trois sections côte à
+  côte dès 840 px. Un avis d'un organisme de crédit est une échéance, jamais un virement.
 #}
 {% block title %}Tri perso — JobMail{% endblock %}
 
@@ -24,25 +28,57 @@
   {%- else %} (date non indiquée dans le mail){% endif %}
 {%- endmacro %}
 
+{# Libellé d'une échéance : « Échéance ou prélèvement Sofinco le mardi 8 décembre 2026 ». #}
+{% macro echeance_label(item) -%}
+  Échéance ou prélèvement {{ item.organisme }}
+  {%- if item.rdv_date %} le <time datetime="{{ item.rdv_date }}">{{ item.rdv_date | format_weekday_day }}</time>
+  {%- else %} (date non indiquée dans le mail){% endif %}
+{%- endmacro %}
+
 {# Nom d'un élément, pour les noms accessibles et le message de confirmation. #}
 {% macro item_name(item) -%}
   {%- if item.kind == 'rdv' -%}
     rendez-vous « {{ item.objet }} »{% if item.rdv_date %} du {{ item.rdv_date | format_weekday_day }}{% endif %}
   {%- elif item.kind == 'virement' -%}
     virement {{ item.organisme }} {% if item.rdv_date %}du {{ item.rdv_date | format_weekday_day }}{% else %}{{ item.objet }} (mail du {{ item.mail_date | format_day }}){% endif %}
+  {%- elif item.kind == 'echeance' -%}
+    échéance {{ item.organisme }} {% if item.rdv_date %}du {{ item.rdv_date | format_weekday_day }}{% else %}(mail du {{ item.mail_date | format_day }}){% endif %}
   {%- else -%}
     relevé {{ item.organisme }} du {{ item.mail_date | format_day }}
   {%- endif -%}
 {%- endmacro %}
 
-{% macro traite_form(item, label, value, primary=false) %}
+{# « Marquer comme traité » n'est jamais l'action principale (L26) : sur toutes les cartes,
+   le seul bouton plein est le fichier agenda, quand le rendez-vous en a un. #}
+{% macro traite_form(item, label, value) %}
 <form method="post" action="/tri-perso/{{ item.id }}/traite" class="perso-form">
   <input type="hidden" name="traite" value="{{ value }}">
-  <button type="submit" class="btn btn-sm{% if primary %} btn-primary{% elif value == '0' %} btn-ghost{% endif %}">
+  <button type="submit" class="btn btn-sm{% if value == '0' %} btn-ghost{% endif %}">
     <i class="ti ti-{{ 'check' if value == '1' else 'arrow-back-up' }}" aria-hidden="true"></i>
     {{ label }}<span class="sr-only"> : {{ item_name(item) }}</span>
   </button>
 </form>
+{% endmacro %}
+
+{# Carte d'un rendez-vous, à venir ou passé : même disposition, même action principale. #}
+{% macro rdv_card(item, past=false) %}
+<li class="plan-lot perso-item" id="perso-{{ item.id }}">
+  <p class="plan-lot-title perso-when">{{ when(item) }}{% if past %} <span class="perso-past">· date passée</span>{% endif %}</p>
+  <p class="perso-what">{{ item.objet }}{% if item.organisme %} · {{ item.organisme }}{% endif %}</p>
+  <p class="plan-lot-meta">
+    {% if item.lieu %}<span><i class="ti ti-map-pin" aria-hidden="true"></i> {{ item.lieu }}</span>{% endif %}
+    <span>Mail du {{ item.mail_date | format_day }}</span>
+  </p>
+  <div class="perso-actions">
+    {% if item.rdv_date %}
+    <a class="btn btn-sm btn-primary" href="/tri-perso/{{ item.id }}/agenda.ics" download>
+      <i class="ti ti-calendar-plus" aria-hidden="true"></i>
+      Fichier agenda (.ics)<span class="sr-only"> : {{ item_name(item) }}</span>
+    </a>
+    {% endif %}
+    {{ traite_form(item, 'Marquer comme traité', '1') }}
+  </div>
+</li>
 {% endmacro %}
 
 {% block content %}
@@ -66,7 +102,17 @@
   </p>
   {% endif %}
 
-  {% if last_run %}
+  {% if running %}
+  <div class="perso-run{% if running.stale %} perso-run-stale{% endif %}" role="status"{% if not running.stale %} data-perso-running="{{ last_run.id }}"{% endif %}>
+    <p data-perso-run-text>
+      {% if not running.stale %}<i class="ti ti-loader-2 perso-spin" aria-hidden="true"></i> {% endif %}{{ running.text }}
+    </p>
+    {% if running.percent is not none and not running.stale %}
+    <progress class="perso-progress" max="100" value="{{ running.percent }}" data-perso-progress aria-label="Progression du tri">{{ running.percent }} %</progress>
+    {% endif %}
+    {% if not running.stale %}<p class="perso-run-note">La page se met à jour seule ; le bilan s'affiche à la fin du tri.</p>{% endif %}
+  </div>
+  {% elif last_run %}
     {% if last_run.error %}
     <div class="news-error perso-error" role="alert">
       <i class="ti ti-alert-triangle" aria-hidden="true"></i>
@@ -85,11 +131,12 @@
     </div>
     {% else %}
     <p class="perso-run" role="status">
-      {% set found = last_run.rdv_count + last_run.releve_count + (last_run.virement_count or 0) %}
+      {% set ech = last_run.echeance_count or 0 %}
+      {% set found = last_run.rdv_count + last_run.releve_count + (last_run.virement_count or 0) + ech %}
       {% if not last_run.classified_count %}
       Dernier tri le {{ last_run.started_at | format_weekday_day }} : aucun nouveau mail depuis le tri précédent.
       {% else %}
-      Dernier tri le {{ last_run.started_at | format_weekday_day }} : {{ last_run.classified_count }} nouveau{{ 'x' if last_run.classified_count > 1 }} mail{{ 's' if last_run.classified_count > 1 }} classé{{ 's' if last_run.classified_count > 1 }}, {{ last_run.rdv_count }} rendez-vous, {{ last_run.virement_count or 0 }} virement{{ 's' if (last_run.virement_count or 0) > 1 }} et {{ last_run.releve_count }} relevé{{ 's' if last_run.releve_count > 1 }} repéré{{ 's' if found > 1 }}.
+      Dernier tri le {{ last_run.started_at | format_weekday_day }} : {{ last_run.classified_count | nombre }} nouveau{{ 'x' if last_run.classified_count > 1 }} mail{{ 's' if last_run.classified_count > 1 }} classé{{ 's' if last_run.classified_count > 1 }}, {{ last_run.rdv_count }} rendez-vous, {{ last_run.virement_count or 0 }} virement{{ 's' if (last_run.virement_count or 0) > 1 }}{% if ech %}, {{ last_run.releve_count }} relevé{{ 's' if last_run.releve_count > 1 }} et {{ ech }} échéance{{ 's' if ech > 1 }}{% else %} et {{ last_run.releve_count }} relevé{{ 's' if last_run.releve_count > 1 }}{% endif %} repéré{{ 's' if found > 1 }}.
       {% endif %}
       {% if last_run.failed_count %}
       {{ last_run.failed_count }} mail{{ 's' if last_run.failed_count > 1 }} n'{{ 'ont' if last_run.failed_count > 1 else 'a' }} pas pu être lu{{ 's' if last_run.failed_count > 1 }} par l'IA locale : {{ 'ils seront repris' if last_run.failed_count > 1 else 'il sera repris' }} au prochain tri.
@@ -109,7 +156,7 @@
   </div>
   {% endif %}
 
-  {% if not rdv and not virements and not releves and not done %}
+  {% if not rdv and not rdv_past and not virements and not releves and not done %}
   <div class="news-empty perso-empty">
     {% if last_run %}
     <p class="perso-empty-title">Rien à reporter pour l'instant.</p>
@@ -123,42 +170,30 @@
   </div>
   {% else %}
 
+  <div class="perso-columns">
   <section class="plan-section perso-section" aria-labelledby="perso-rdv">
     <h2 id="perso-rdv" class="plan-section-title">Rendez-vous</h2>
-    <p class="plan-intro">Téléchargez le fichier agenda (.ics, heure de Paris) et ouvrez-le dans Google Agenda ou un autre agenda, puis marquez le rendez-vous comme traité.</p>
+    <p class="plan-intro">À venir d'abord, le plus proche en haut. Le fichier agenda (.ics, heure de Paris) s'ouvre dans Google Agenda ou un autre agenda.</p>
     {% if rdv %}
     <ul class="plan-list">
-      {% for item in rdv %}
-      {% set past = item.rdv_date and item.rdv_date < today %}
-      <li class="plan-lot perso-item" id="perso-{{ item.id }}">
-        <p class="plan-lot-title perso-when">{{ when(item) }}{% if past %} <span class="perso-past">· date passée</span>{% endif %}</p>
-        <p class="perso-what">{{ item.objet }}{% if item.organisme %} · {{ item.organisme }}{% endif %}</p>
-        <p class="plan-lot-meta">
-          <span>{% if item.lieu %}<i class="ti ti-map-pin" aria-hidden="true"></i> {{ item.lieu }}{% else %}Lieu non indiqué{% endif %}</span>
-          <span>Mail du {{ item.mail_date | format_day }}</span>
-        </p>
-        <div class="perso-actions">
-          {# Rendez-vous passé : l'action utile est de le classer ; le fichier agenda reste, en second. #}
-          {% if past %}{{ traite_form(item, 'Marquer comme traité', '1', primary=true) }}{% endif %}
-          {% if item.rdv_date %}
-          <a class="btn btn-sm{% if past %} btn-ghost{% else %} btn-primary{% endif %}" href="/tri-perso/{{ item.id }}/agenda.ics" download>
-            <i class="ti ti-calendar-plus" aria-hidden="true"></i>
-            Fichier agenda (.ics)<span class="sr-only"> : {{ item_name(item) }}</span>
-          </a>
-          {% endif %}
-          {% if not past %}{{ traite_form(item, 'Marquer comme traité', '1') }}{% endif %}
-        </div>
-      </li>
-      {% endfor %}
+      {% for item in rdv %}{{ rdv_card(item) }}{% endfor %}
     </ul>
     {% else %}
-    <p class="plan-empty">Aucun rendez-vous à reporter.</p>
+    <p class="plan-empty">Aucun rendez-vous à venir.</p>
+    {% endif %}
+    {% if rdv_past %}
+    <details class="perso-past-list"{% if flash and flash.item in rdv_past %} open{% endif %}>
+      <summary>Rendez-vous passés ({{ rdv_past | length }})</summary>
+      <ul class="plan-list">
+        {% for item in rdv_past %}{{ rdv_card(item, past=true) }}{% endfor %}
+      </ul>
+    </details>
     {% endif %}
   </section>
 
   <section class="plan-section perso-section" aria-labelledby="perso-virements">
     <h2 id="perso-virements" class="plan-section-title">Virements</h2>
-    <p class="plan-intro">Avis de paiement reçus ou annoncés (France Travail…), pour votre suivi de finances. Le montant n'est pas gardé : il reste dans le mail.</p>
+    <p class="plan-intro">Argent reçu ou annoncé (France Travail…). Le montant n'est pas gardé : il reste dans le mail.</p>
     {% if virements %}
     <ul class="plan-list">
       {% for item in virements %}
@@ -175,22 +210,23 @@
   </section>
 
   <section class="plan-section perso-section" aria-labelledby="perso-releves">
-    <h2 id="perso-releves" class="plan-section-title">Relevés disponibles</h2>
-    <p class="plan-intro">À récupérer sur le site de l'organisme pour votre suivi de finances. Aucun montant ni numéro de compte n'est gardé.</p>
+    <h2 id="perso-releves" class="plan-section-title">Relevés et échéances</h2>
+    <p class="plan-intro">Relevés à récupérer sur le site de l'organisme, échéances et prélèvements des organismes de crédit. Aucun montant ni numéro de compte n'est gardé.</p>
     {% if releves %}
     <ul class="plan-list">
       {% for item in releves %}
       <li class="plan-lot perso-item" id="perso-{{ item.id }}">
-        <p class="plan-lot-title">Relevé disponible chez {{ item.organisme }}</p>
+        <p class="plan-lot-title">{% if item.kind == 'echeance' %}{{ echeance_label(item) }}{% else %}Relevé disponible chez {{ item.organisme }}{% endif %}</p>
         <p class="plan-lot-meta"><span>Mail du {{ item.mail_date | format_day }}</span></p>
         <div class="perso-actions">{{ traite_form(item, 'Marquer comme traité', '1') }}</div>
       </li>
       {% endfor %}
     </ul>
     {% else %}
-    <p class="plan-empty">Aucun relevé à récupérer.</p>
+    <p class="plan-empty">Aucun relevé ni échéance à noter.</p>
     {% endif %}
   </section>
+  </div>
 
   {% if done %}
   <details class="plan-section perso-section perso-done"{% if flash and not flash.traite %} open{% endif %}>
@@ -198,7 +234,7 @@
     <ul class="plan-list">
       {% for item in done %}
       <li class="plan-lot perso-item" id="perso-{{ item.id }}">
-        <p class="plan-lot-title">{% if item.kind == 'rdv' %}{{ item.objet }} · {{ when(item) }}{% elif item.kind == 'virement' %}{{ virement_label(item) }}{% else %}Relevé disponible chez {{ item.organisme }} · mail du {{ item.mail_date | format_day }}{% endif %}</p>
+        <p class="plan-lot-title">{% if item.kind == 'rdv' %}{{ item.objet }} · {{ when(item) }}{% elif item.kind == 'virement' %}{{ virement_label(item) }}{% elif item.kind == 'echeance' %}{{ echeance_label(item) }}{% else %}Relevé disponible chez {{ item.organisme }} · mail du {{ item.mail_date | format_day }}{% endif %}</p>
         <div class="perso-actions">{{ traite_form(item, 'Remettre à traiter', '0') }}</div>
       </li>
       {% endfor %}
@@ -209,7 +245,7 @@
 
   {# Message de confirmation : toujours présent (zone live vide), rempli après une action. #}
   <div class="perso-toast" id="perso-statut" tabindex="-1"{% if not flash %} hidden{% endif %}>
-    <p role="status" class="perso-toast-text" data-perso-status>{% if flash %}{{ item_name(flash.item) | capitalize_first }}{% if flash.item.kind == 'virement' and not flash.item.rdv_date %} :{% endif %} {{ 'marqué comme traité' if flash.traite else 'remis à traiter' }}.{% endif %}</p>
+    <p role="status" class="perso-toast-text" data-perso-status>{% if flash %}{{ item_name(flash.item) | capitalize_first }}{% if flash.item.kind in ('virement', 'echeance') and not flash.item.rdv_date %} :{% endif %} {{ 'marqué comme traité' if flash.traite else 'remis à traiter' }}.{% endif %}</p>
     {% if flash %}
     <div class="perso-toast-actions">
       <form method="post" action="/tri-perso/{{ flash.item.id }}/traite" class="perso-form">

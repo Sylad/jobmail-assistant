@@ -2312,7 +2312,40 @@ main.container:focus { outline: none; }
 /* ═══════════════════════════════════════════
    TRI PERSO (L25)
    ═══════════════════════════════════════════ */
-.perso-page { max-width: 72ch; }
+/* L26 (D-1) : la page prend la largeur disponible ; les textes suivis gardent des lignes
+   lisibles, les trois sections passent côte à côte dès 840 px, une colonne sous 600 px. */
+.perso-page { max-width: none; }
+.perso-page .news-lede,
+.perso-source,
+.perso-run,
+.perso-skipped,
+.perso-empty { max-width: 90ch; }
+.perso-columns { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; margin-bottom: 16px; }
+.perso-columns > .perso-section { margin: 0; min-width: 0; }
+@media (min-width: 600px) {
+  .perso-columns { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 840px) {
+  .perso-columns { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+/* Cartes compactes : moins d'air vertical, mêmes cibles de 44 px. */
+.perso-section { padding-top: 14px; padding-bottom: 8px; }
+.perso-section .plan-intro { font-size: 0.8125rem; line-height: 1.5; margin-bottom: 8px; }
+.perso-section .plan-lot { padding: 10px 0; }
+.perso-item .plan-lot-title, .perso-what { margin-bottom: 2px; }
+.perso-past-list { margin-top: 8px; border-top: 1px solid var(--border-soft); }
+.perso-past-list > summary {
+  cursor: pointer; min-height: 44px; display: flex; align-items: center;
+  color: var(--fg-2); font-weight: 600;
+}
+.perso-past-list > summary:focus-visible { outline: 2px solid var(--accent-pale); outline-offset: 2px; border-radius: 2px; }
+.perso-run p { margin: 0; line-height: 1.5; }
+.perso-run .perso-run-note { margin-top: 4px; color: var(--fg-mute); font-size: 0.8125rem; }
+.perso-progress { display: block; width: 100%; height: 8px; margin-top: 8px; accent-color: var(--accent-light); }
+.perso-run-stale { border-left-color: var(--warn); background: var(--warn-bg); }
+.perso-spin { display: inline-block; animation: perso-spin 1.2s linear infinite; }
+@keyframes perso-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .perso-spin { animation: none; } }
 .perso-source {
   display: flex;
   gap: 8px;
@@ -2350,7 +2383,7 @@ main.container:focus { outline: none; }
 .perso-what { margin: 0 0 6px; color: var(--fg); line-height: 1.5; overflow-wrap: anywhere; }
 .perso-past { color: var(--warn); font-weight: 600; }
 .perso-item .plan-lot-meta span { overflow-wrap: anywhere; }
-.perso-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.perso-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .perso-actions .btn { min-height: 44px; white-space: normal; text-align: center; }
 .perso-form { margin: 0; }
 .perso-done summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; }

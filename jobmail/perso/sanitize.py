@@ -173,7 +173,10 @@ KNOWN_ORGANISATIONS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("Carrefour Banque", re.compile(r"carrefour[\s.-]*banque|banque[\s.-]*carrefour", re.IGNORECASE)),
     ("France Travail", re.compile(r"france[\s-]*travail|francetravail|p[ôo]le[\s-]*emploi", re.IGNORECASE)),
 )
+# Organismes qui versent de l'argent (seuls leurs avis sont des virements) et organismes de
+# crédit, dont un avis de paiement est une échéance ou un prélèvement, jamais un virement (L26).
 PAYERS = frozenset({"France Travail"})
+CREDITORS = frozenset({"Sofinco", "Cofidis", "Floa", "Carrefour Banque"})
 
 # Sujet d'un avis de relevé, et d'un avis de paiement ou de virement.
 _STATEMENT_SUBJECT = re.compile(
@@ -184,6 +187,20 @@ _PAYMENT_SUBJECT = re.compile(r"avis\s+de\s+(?:paiement|virement)|virement|paiem
 _PAID = re.compile(
     r"a\s+[ée]t[ée]\s+(?:effectu|vers|vir|r[ée]gl|pay)|avons\s+(?:effectu|vers|vir|proc[ée]d)|"
     r"virement\s+(?:effectu|re[çc]u)|paiement\s+effectu",
+    re.IGNORECASE,
+)
+_DEBIT_SUBJECT = re.compile(r"[ée]ch[ée]ance|pr[ée]l[èe]vement|mensualit[ée]", re.IGNORECASE)
+# Mail commercial : un « rendez-vous » qu'il contient n'en est pas un (L26). Sujet de
+# promotion, ou lien de désinscription d'une liste de diffusion.
+_COMMERCIAL_SUBJECT = re.compile(
+    r"promo|soldes|offres?\s+(?:sp[ée]ciale|exclusive|limit[ée]e|du\s+moment)|\d+\s*%|"
+    r"r[ée]duction|bon\s+plan|newsletter|webinai?re|jeu[\s-]+concours|gagnez|profitez|"
+    r"d[ée]couvrez|black\s+friday|vente\s+priv[ée]e|prenez\s+rendez-vous|en\s+magasin",
+    re.IGNORECASE,
+)
+_UNSUBSCRIBE = re.compile(
+    r"d[ée]sinscri|d[ée]sabonn|unsubscribe|ne\s+plus\s+recevoir|liste\s+de\s+diffusion|"
+    r"communications?\s+commerciales?",
     re.IGNORECASE,
 )
 _ANNOUNCED = re.compile(r"sera\s+(?:effectu|vers|vir|cr[ée]dit)|interviendra|prochain|[àa]\s+venir", re.IGNORECASE)
@@ -203,6 +220,17 @@ def looks_like_statement(subject: str) -> bool:
 
 def looks_like_payment(subject: str) -> bool:
     return bool(_PAYMENT_SUBJECT.search(subject or ""))
+
+
+def looks_like_debit(subject: str) -> bool:
+    """Échéance, prélèvement ou mensualité : de l'argent qui part."""
+    return bool(_DEBIT_SUBJECT.search(subject or ""))
+
+
+def looks_commercial(subject: str, body: str = "") -> bool:
+    """Publicité ou lettre d'information : sujet de promotion, ou corps avec un lien de
+    désinscription."""
+    return bool(_COMMERCIAL_SUBJECT.search(subject or "") or _UNSUBSCRIBE.search(body or ""))
 
 
 def payment_state(model_state: str, text: str, payment_day: str, mail_day: str) -> str:

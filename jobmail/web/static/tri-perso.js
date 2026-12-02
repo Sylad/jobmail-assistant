@@ -22,6 +22,37 @@
     });
   }
 
+  // L26 : pendant un tri, le bandeau suit la progression ; à la fin, la page se recharge
+  // pour montrer le bilan et les nouveaux éléments.
+  const running = document.querySelector("[data-perso-running]");
+  if (running) {
+    const runId = running.getAttribute("data-perso-running");
+    const text = running.querySelector("[data-perso-run-text]");
+    const poll = async () => {
+      let state = null;
+      try {
+        const resp = await fetch("/api/tri-perso/statut", { cache: "no-store" });
+        if (resp.ok) state = await resp.json();
+      } catch (_) { /* serveur arrêté : on réessaie */ }
+      if (state && (!state.running || String(state.run_id) !== runId)) {
+        window.location.reload();
+        return;
+      }
+      if (state && text) {
+        const icon = text.querySelector("i");
+        text.textContent = " " + state.text;
+        if (icon) text.prepend(icon);
+        const bar = running.querySelector("[data-perso-progress]");
+        if (bar && state.percent !== null) {
+          bar.value = state.percent;
+          bar.textContent = state.percent + " %";
+        }
+      }
+      window.setTimeout(poll, 5000);
+    };
+    window.setTimeout(poll, 5000);
+  }
+
   if (!params.has("fait")) return;
   let saved = null;
   try {

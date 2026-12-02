@@ -396,9 +396,9 @@ def test_page_lists_items_and_marks_them_done(client, settings, tmp_path):
     resp = client.post(f"/tri-perso/{releve.id}/traite", data={"traite": "1"}, follow_redirects=False)
     assert resp.status_code == 303 and resp.headers["location"].startswith(f"/tri-perso?fait={releve.id}&etat=1#")
     html = client.get("/tri-perso").text
-    assert "Aucun relevé à récupérer." in html and "Déjà traités (1)" in html
+    assert "Aucun relevé ni échéance à noter." in html and "Déjà traités (1)" in html
     client.post(f"/tri-perso/{releve.id}/traite", data={"traite": "0"})
-    assert "Aucun relevé à récupérer." not in client.get("/tri-perso").text
+    assert "Aucun relevé ni échéance à noter." not in client.get("/tri-perso").text
     assert client.post("/tri-perso/9999/traite", data={"traite": "1"}).status_code == 404
 
 
@@ -823,15 +823,17 @@ def test_no_message_without_an_action(client, settings, tmp_path):
     assert 'id="perso-statut" tabindex="-1" hidden' in html and "Annuler" not in html
 
 
-def test_past_appointment_puts_marking_done_first(client, settings):
+def test_past_appointment_keeps_the_agenda_file_as_main_action(client, settings):
+    """L26 (5) remplace la règle de L25 : même action principale sur chaque carte."""
     with connect(settings.db_path) as conn:
         store.insert_item(conn, "k1", {"kind": "rdv", "mail_date": "2020-01-01T10:00:00", "objet": "Révision",
                                        "rdv_date": "2020-01-10", "rdv_time": "09:30"})
     html = client.get("/tri-perso").text
     actions = html.split('class="perso-actions"', 1)[1].split("</div>", 1)[0]
-    assert actions.index("Marquer comme traité") < actions.index("Fichier agenda")
+    assert actions.index("Fichier agenda") < actions.index("Marquer comme traité")
     assert 'class="btn btn-sm btn-primary"' in actions.split("Fichier agenda")[0]
-    assert "vendredi 10 janvier 2020" in html
+    assert "btn-primary" not in actions.split("Fichier agenda")[1]
+    assert "vendredi 10 janvier 2020" in _text(html)
 
 
 # Base créée avant les virements : migrée sans perte.
@@ -840,7 +842,7 @@ def test_old_database_is_migrated(tmp_path):
     db = tmp_path / "old.db"
     old = sqlite3.connect(db)
     old.executescript(
-        store.SCHEMA.replace(", 'virement'", "").split("CREATE TABLE IF NOT EXISTS perso_runs")[0]
+        store.SCHEMA.replace(", 'virement', 'echeance'", "").split("CREATE TABLE IF NOT EXISTS perso_runs")[0]
         + """CREATE TABLE perso_runs (id INTEGER PRIMARY KEY AUTOINCREMENT, started_at TEXT NOT NULL,
              finished_at TEXT, classifier TEXT NOT NULL DEFAULT '', read_count INTEGER NOT NULL DEFAULT 0,
              classified_count INTEGER NOT NULL DEFAULT 0, rdv_count INTEGER NOT NULL DEFAULT 0,
