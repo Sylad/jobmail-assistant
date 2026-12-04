@@ -36,3 +36,10 @@
 - Bilan d'un tri d'avant L26 : `store._recount_deadlines` retire de son compte de virements les échéances enregistrées pendant ce tri (`created_at` dans son créneau) ; ne joue que pour un tri fini sans échéance comptée.
 - Nombres : filtre `nombre` et bandeau en cours partagent `_nombre` (app.py), milliers séparés par U+00A0 : U+202F ne fait que 2 px avec Inter.
 - Une seule liste de créanciers : `sanitize.CREDITORS`, importée par `store`.
+
+## Passe qualité de décembre (L27, D-31 du registre parent, 2026-12-04)
+- Mesure ruff (`cadence analyse --outil ruff`) : 33 → 23 violations, sans changement de comportement ni d'écran. Base `.cadence/analyse/ruff.json` NON réécrite (le lead la fige après revue).
+- `jobmail/cleaner/service.py` (15 → 9) : `_move_offsets_to_trash` découpé en `_validated_mbox_candidates` / `_validated_reason` (règles par validateur : promotion, regex, duplicate, job) / `_rewrite_inbox_to_trash` (sauvegarde, Trash, réécriture, `.msf`) ; le compte MBOX se déduit de `inbox_path.parent.name`. `_mbox_candidate` construit tous les candidats MBOX ; `_parsed_job_is_protected` + `_stored_received_at` partagés par le scan et le déplacement des offres déjà extraites ; `_collect_by_message_id` sort la collecte des doublons. `move_thunderbird_to_trash` délègue à `_move_mbox_uids_to_trash(validator="promotion")` (doublon exact ; `max_mails` gardé sans effet, comme avant).
+- `jobmail/web/app.py` (10 → 8) : `_cleaner_scan_call` / `_cleaner_move_call` (partial du bon scan/déplacement selon la source du job, mêmes arguments nommés qu'avant — les faux des tests les vérifient) et `_fail_job` sortent les choix de `/cleaner/scan/start` et `/cleaner/move-thunderbird-to-trash/start`.
+- `jobmail/web/plan_public.py` (2 → 0) : deux `# noqa: BLE001` morts (BLE n'est sélectionné nulle part) remplacés par un commentaire simple.
+- Caractérisation : `tests/test_cleaner_l27.py` (16 cas, verts sur l'ancien code puis le nouveau). Reste lourd : `create_app` (C901/PLR0915, toutes les routes imbriquées) et les PLR0913 des signatures publiques (arguments Form, kwargs des scans).

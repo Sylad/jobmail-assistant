@@ -236,19 +236,7 @@ def scan_thunderbird_promotions(
                 report.skipped_no_match += 1
                 continue
 
-            report.candidates.append(
-                CleanerCandidate(
-                    uid=f"mbox:{mailbox_name}:{mail.mbox_offset}",
-                    received_at=mail.received_at,
-                    sender=mail.sender,
-                    subject=mail.subject,
-                    reason=decision.reason,
-                    message_id=mail.message_id,
-                    source="mbox",
-                    mailbox=mailbox_name,
-                    source_path=str(path),
-                )
-            )
+            report.candidates.append(_mbox_candidate(mail, path, decision.reason))
 
     if progress_callback:
         progress_callback(report, "")
@@ -315,19 +303,7 @@ def scan_thunderbird_regex(
                 report.skipped_safety += 1
                 logger.info("Cleaner regex skipped mbox_offset=%s reason=safety_keyword:%s", mail.mbox_offset, decision.safety_hit)
                 continue
-            report.candidates.append(
-                CleanerCandidate(
-                    uid=f"mbox:{mailbox_name}:{mail.mbox_offset}",
-                    received_at=mail.received_at,
-                    sender=mail.sender,
-                    subject=mail.subject,
-                    reason=regex_reason,
-                    message_id=mail.message_id,
-                    source="mbox",
-                    mailbox=mailbox_name,
-                    source_path=str(path),
-                )
-            )
+            report.candidates.append(_mbox_candidate(mail, path, regex_reason))
     if progress_callback:
         progress_callback(report, "")
     return report
@@ -374,18 +350,12 @@ def scan_parsed_job_mails(
         if parsed_uid is None:
             continue
         mailbox, _offset = _split_mbox_uid(parsed_uid)
-        received_at = datetime.fromisoformat(row["received_at"])
-        if received_at.tzinfo is None:
-            received_at = received_at.replace(tzinfo=timezone.utc)
+        received_at = _stored_received_at(row)
         if received_at >= cutoff:
             continue
         status = row["status"] or ""
         score = int(row["relevance_score"] or 0)
-        if status == "interesting" and not include_interesting:
-            continue
-        if status == "replied":
-            continue
-        if status != "ignored" and score > 3:
+        if _parsed_job_is_protected(status, score, include_interesting=include_interesting):
             continue
 
         title = row["title"] or row["subject"]
@@ -439,36 +409,10 @@ def scan_thunderbird_duplicates(
     if not paths:
         raise CleanerError("Aucun fichier Thunderbird Inbox trouve avec CLEANER_MBOX_GLOBS.")
 
-    seen_by_message_id: dict[str, list[CleanerCandidate]] = {}
     report = CleanerReport()
-    for path in paths:
-        mailbox = path.parent.name
-        if progress_callback:
-            progress_callback(report, mailbox)
-        for mail in read_mbox(path):
-            if should_cancel and should_cancel():
-                logger.info("Cleaner duplicate scan cancelled scanned=%d candidates=%d", report.scanned_count, report.candidate_count)
-                return report
-            report.scanned_count += 1
-            if progress_callback and report.scanned_count % 250 == 0:
-                progress_callback(report, mailbox)
-            message_id = (mail.message_id or "").strip().lower()
-            if not message_id:
-                report.skipped_no_match += 1
-                continue
-            seen_by_message_id.setdefault(message_id, []).append(
-                CleanerCandidate(
-                    uid=f"mbox:{mailbox}:{mail.mbox_offset}",
-                    received_at=mail.received_at,
-                    sender=mail.sender,
-                    subject=mail.subject,
-                    reason="doublon Message-Id",
-                    message_id=mail.message_id,
-                    source="mbox",
-                    mailbox=mailbox,
-                    source_path=str(path),
-                )
-            )
+    seen_by_message_id = _collect_by_message_id(paths, report, progress_callback, should_cancel)
+    if seen_by_message_id is None:
+        return report
 
     for message_id, items in seen_by_message_id.items():
         keepers = [item for item in items if keeper_pattern.search(item.mailbox)]
@@ -509,6 +453,33 @@ def scan_thunderbird_duplicates(
         keeper_mailbox_regex,
     )
     return report
+
+
+def _collect_by_message_id(
+    paths: list[Path],
+    report: CleanerReport,
+    progress_callback: Callable[[CleanerReport, str], None] | None,
+    should_cancel: Callable[[], bool] | None,
+) -> dict[str, list[CleanerCandidate]] | None:
+    """Regroupe les mails MBOX par Message-Id (minuscules) ; None si le scan est annulé."""
+    seen_by_message_id: dict[str, list[CleanerCandidate]] = {}
+    for path in paths:
+        mailbox = path.parent.name
+        if progress_callback:
+            progress_callback(report, mailbox)
+        for mail in read_mbox(path):
+            if should_cancel and should_cancel():
+                logger.info("Cleaner duplicate scan cancelled scanned=%d candidates=%d", report.scanned_count, report.candidate_count)
+                return None
+            report.scanned_count += 1
+            if progress_callback and report.scanned_count % 250 == 0:
+                progress_callback(report, mailbox)
+            message_id = (mail.message_id or "").strip().lower()
+            if not message_id:
+                report.skipped_no_match += 1
+                continue
+            seen_by_message_id.setdefault(message_id, []).append(_mbox_candidate(mail, path, "doublon Message-Id"))
+    return seen_by_message_id
 
 
 def move_thunderbird_duplicates_to_trash(
@@ -579,41 +550,15 @@ def move_thunderbird_to_trash(
     require_thunderbird_closed: bool = True,
     progress_callback: Callable[[int], None] | None = None,
 ) -> tuple[int, CleanerReport]:
-    if not uids:
-        raise CleanerError("Aucun mail selectionne.")
-    if require_thunderbird_closed and _thunderbird_is_running():
-        raise CleanerError("Ferme Thunderbird avant de deplacer des mails MBOX, puis relance l'action.")
-
-    min_age = _clean_min_age(min_age_days, settings.cleaner_min_age_days)
-    selected = _parse_mbox_uids(_dedupe_uids(uids))
-    paths_by_mailbox = {path.parent.name: path for path in _resolve_mbox_paths(settings.cleaner_mbox_patterns)}
-
-    moved_candidates: list[CleanerCandidate] = []
-    moved_count = 0
-    for mailbox, offsets in selected.items():
-        path = paths_by_mailbox.get(mailbox)
-        if path is None:
-            raise CleanerError(f"MBOX introuvable pour le compte Thunderbird {mailbox!r}.")
-        moved, candidates = _move_offsets_to_trash(
-            path,
-            mailbox,
-            offsets,
-            min_age,
-            progress_callback=(lambda count, base=moved_count: progress_callback(base + count))
-            if progress_callback
-            else None,
-        )
-        moved_count += moved
-        moved_candidates.extend(candidates)
-        if progress_callback:
-            progress_callback(moved_count)
-
-    if moved_count == 0:
-        raise CleanerError("Aucun mail selectionne ne passe les regles de securite.")
-
-    report = CleanerReport(scanned_count=len(uids), candidates=moved_candidates)
-    logger.info("Cleaner Thunderbird moved count=%d", moved_count)
-    return moved_count, report
+    # max_mails : gardé pour les appelants, sans effet (la sélection seule borne le déplacement).
+    return _move_mbox_uids_to_trash(
+        settings,
+        uids=uids,
+        min_age_days=min_age_days,
+        require_thunderbird_closed=require_thunderbird_closed,
+        validator="promotion",
+        progress_callback=progress_callback,
+    )
 
 
 def move_thunderbird_regex_to_trash(
@@ -930,16 +875,11 @@ def _selected_parsed_job_rows(settings: Settings, uids: list[str], *, min_age_da
         rows = conn.execute(sql, stored_uids).fetchall()
 
     for row in rows:
-        received_at = datetime.fromisoformat(row["received_at"])
-        if received_at.tzinfo is None:
-            received_at = received_at.replace(tzinfo=timezone.utc)
-        if received_at >= cutoff:
+        if _stored_received_at(row) >= cutoff:
             continue
         status = row["status"] or ""
         score = int(row["relevance_score"] or 0)
-        if status in {"interesting", "replied"}:
-            continue
-        if status != "ignored" and score > 3:
+        if _parsed_job_is_protected(status, score, include_interesting=False):
             continue
         selected.append(row)
 
@@ -1061,7 +1001,6 @@ def _move_mbox_uids_to_trash(
             raise CleanerError(f"MBOX introuvable pour le compte Thunderbird {mailbox!r}.")
         moved, candidates = _move_offsets_to_trash(
             path,
-            mailbox,
             offsets,
             min_age,
             validator=validator,
@@ -1084,15 +1023,38 @@ def _move_mbox_uids_to_trash(
 
 def _move_offsets_to_trash(
     inbox_path: Path,
-    mailbox: str,
     selected_offsets: set[int],
     min_age_days: int,
     *,
     validator: str = "promotion",
     progress_callback: Callable[[int], None] | None = None,
 ) -> tuple[int, list[CleanerCandidate]]:
-    candidate_by_offset: dict[int, CleanerCandidate] = {}
+    candidate_by_offset = _validated_mbox_candidates(inbox_path, selected_offsets, min_age_days, validator)
+    if not candidate_by_offset:
+        return 0, []
 
+    moved_offsets, backup_path, trash_path = _rewrite_inbox_to_trash(
+        inbox_path, set(candidate_by_offset), progress_callback
+    )
+    moved_candidates = [candidate_by_offset[offset] for offset in sorted(moved_offsets)]
+    logger.info(
+        "Cleaner moved mbox mailbox=%s count=%d backup=%s trash=%s",
+        inbox_path.parent.name,
+        len(moved_offsets),
+        backup_path,
+        trash_path,
+    )
+    return len(moved_offsets), moved_candidates
+
+
+def _validated_mbox_candidates(
+    inbox_path: Path,
+    selected_offsets: set[int],
+    min_age_days: int,
+    validator: str,
+) -> dict[int, CleanerCandidate]:
+    """Relit chaque offset choisi et ne garde que les mails qui passent encore les règles du validateur."""
+    candidate_by_offset: dict[int, CleanerCandidate] = {}
     for offset in sorted(selected_offsets):
         mail = next(read_mbox(inbox_path, start_offset=offset), None)
         if mail is None or mail.mbox_offset != offset:
@@ -1100,53 +1062,43 @@ def _move_offsets_to_trash(
         if not _is_older_than(mail.received_at, min_age_days):
             logger.info("Cleaner refused mbox_offset=%s reason=too_recent", offset)
             continue
-        if validator == "promotion":
-            decision = classify_cleaner_candidate(
-                mail.subject,
-                mail.body_text,
-                mail.sender,
-                has_attachment=mail.has_attachment,
-            )
-            if decision.safety_hit or not decision.is_candidate:
-                logger.info("Cleaner refused mbox_offset=%s reason=safety_or_not_candidate", offset)
-                continue
-            reason = decision.reason
-            source = "mbox"
-        elif validator == "regex":
-            decision = classify_cleaner_candidate(
-                mail.subject,
-                mail.body_text,
-                mail.sender,
-                has_attachment=mail.has_attachment,
-            )
-            if decision.safety_hit:
-                logger.info("Cleaner refused mbox_offset=%s reason=safety_keyword:%s", offset, decision.safety_hit)
-                continue
-            reason = "regex validee apres dry-run"
-            source = "mbox"
-        elif validator == "duplicate":
-            reason = "doublon Message-Id valide apres dry-run"
-            source = "mbox"
-        else:
-            reason = "job deja parse dans SQLite"
-            source = "job"
-        candidate_by_offset[offset] = (
-            CleanerCandidate(
-                uid=f"mbox:{mailbox}:{offset}",
-                received_at=mail.received_at,
-                sender=mail.sender,
-                subject=mail.subject,
-                reason=reason,
-                message_id=mail.message_id,
-                source=source,
-                mailbox=mailbox,
-                source_path=str(inbox_path),
-            )
-        )
+        validated = _validated_reason(mail, validator)
+        if validated is None:
+            continue
+        reason, source = validated
+        candidate_by_offset[offset] = _mbox_candidate(mail, inbox_path, reason, source=source)
+    return candidate_by_offset
 
-    if not candidate_by_offset:
-        return 0, []
 
+def _validated_reason(mail, validator: str) -> tuple[str, str] | None:
+    """(raison, source) d'un mail encore déplaçable selon le validateur, None s'il est refusé."""
+    if validator == "duplicate":
+        return "doublon Message-Id valide apres dry-run", "mbox"
+    if validator not in {"promotion", "regex"}:
+        return "job deja parse dans SQLite", "job"
+    decision = classify_cleaner_candidate(
+        mail.subject,
+        mail.body_text,
+        mail.sender,
+        has_attachment=mail.has_attachment,
+    )
+    if validator == "regex":
+        if decision.safety_hit:
+            logger.info("Cleaner refused mbox_offset=%s reason=safety_keyword:%s", mail.mbox_offset, decision.safety_hit)
+            return None
+        return "regex validee apres dry-run", "mbox"
+    if decision.safety_hit or not decision.is_candidate:
+        logger.info("Cleaner refused mbox_offset=%s reason=safety_or_not_candidate", mail.mbox_offset)
+        return None
+    return decision.reason, "mbox"
+
+
+def _rewrite_inbox_to_trash(
+    inbox_path: Path,
+    offsets: set[int],
+    progress_callback: Callable[[int], None] | None,
+) -> tuple[set[int], Path, Path]:
+    """Sauvegarde l'Inbox, ajoute les messages choisis à Trash et réécrit l'Inbox sans eux."""
     timestamp = datetime.now().strftime("%Y%m%d-%H%M%S")
     backup_path = _create_mbox_backup(inbox_path, timestamp)
     temp_path = inbox_path.with_name(f".{inbox_path.name}.jobmail-tmp-{timestamp}")
@@ -1156,17 +1108,17 @@ def _move_offsets_to_trash(
     try:
         with temp_path.open("wb") as inbox, trash_path.open("ab") as trash:
             for offset, chunk in _iter_mbox_chunks(inbox_path):
-                if offset in candidate_by_offset:
-                    if trash.tell() > 0 and not chunk.startswith(b"\n"):
-                        trash.write(b"\n")
-                    trash.write(chunk)
-                    if not chunk.endswith(b"\n"):
-                        trash.write(b"\n")
-                    moved_offsets.add(offset)
-                    if progress_callback:
-                        progress_callback(len(moved_offsets))
-                else:
+                if offset not in offsets:
                     inbox.write(chunk)
+                    continue
+                if trash.tell() > 0 and not chunk.startswith(b"\n"):
+                    trash.write(b"\n")
+                trash.write(chunk)
+                if not chunk.endswith(b"\n"):
+                    trash.write(b"\n")
+                moved_offsets.add(offset)
+                if progress_callback:
+                    progress_callback(len(moved_offsets))
         shutil.copystat(inbox_path, temp_path)
         os.replace(temp_path, inbox_path)
     except Exception:
@@ -1174,18 +1126,40 @@ def _move_offsets_to_trash(
             temp_path.unlink()
         raise
 
-    moved_candidates = [candidate_by_offset[offset] for offset in sorted(moved_offsets)]
-
     _remove_thunderbird_index(inbox_path)
     _remove_thunderbird_index(trash_path)
-    logger.info(
-        "Cleaner moved mbox mailbox=%s count=%d backup=%s trash=%s",
-        mailbox,
-        len(moved_offsets),
-        backup_path,
-        trash_path,
+    return moved_offsets, backup_path, trash_path
+
+
+def _mbox_candidate(mail, inbox_path: Path, reason: str, *, source: str = "mbox") -> CleanerCandidate:
+    mailbox = inbox_path.parent.name
+    return CleanerCandidate(
+        uid=f"mbox:{mailbox}:{mail.mbox_offset}",
+        received_at=mail.received_at,
+        sender=mail.sender,
+        subject=mail.subject,
+        reason=reason,
+        message_id=mail.message_id,
+        source=source,
+        mailbox=mailbox,
+        source_path=str(inbox_path),
     )
-    return len(moved_offsets), moved_candidates
+
+
+def _stored_received_at(row: sqlite3.Row) -> datetime:
+    received_at = datetime.fromisoformat(row["received_at"])
+    if received_at.tzinfo is None:
+        received_at = received_at.replace(tzinfo=timezone.utc)
+    return received_at
+
+
+def _parsed_job_is_protected(status: str, score: int, *, include_interesting: bool) -> bool:
+    """Offre gardée hors nettoyage : intéressante (sauf demande), répondue, ou pertinente (> 3/10) et non ignorée."""
+    if status == "interesting" and not include_interesting:
+        return True
+    if status == "replied":
+        return True
+    return status != "ignored" and score > 3
 
 
 def _create_mbox_backup(inbox_path: Path, timestamp: str) -> Path:

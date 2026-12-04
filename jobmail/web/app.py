@@ -8,7 +8,9 @@ import json
 import threading
 import time
 import uuid
+from collections.abc import Callable
 from dataclasses import dataclass, field
+from functools import partial
 from datetime import datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
 from http import HTTPStatus
@@ -1094,6 +1096,49 @@ def _regex_job_move_context(job_id: str) -> tuple[list[str], CleanerReport, list
         return uids, report, list(job.regex_rules), job.min_age_days, job.max_mails
 
 
+def _cleaner_scan_call(settings, job: CleanerScanJob, sender_regex: str, subject_regex: str) -> Callable[..., CleanerReport]:
+    """Le scan de la source du job, ses paramètres liés ; reste à passer progress_callback et should_cancel."""
+    common = {"min_age_days": job.min_age_days, "max_mails": job.max_mails}
+    if job.source == "imap":
+        return partial(scan_old_promotions, settings, **common)
+    if job.source == "parsed_jobs":
+        return partial(scan_parsed_job_mails, settings, **common)
+    if job.source == "duplicates":
+        return partial(scan_thunderbird_duplicates, settings, **common)
+    if job.source == "regex":
+        return partial(
+            scan_thunderbird_regex,
+            settings,
+            sender_regex=sender_regex,
+            subject_regex=subject_regex,
+            regex_rules=job.regex_rules,
+            **common,
+        )
+    return partial(scan_thunderbird_promotions, settings, **common, skip_mails=max(0, job.scan_offset))
+
+
+def _cleaner_move_call(settings, job: CleanerMoveJob, uids: list[str]) -> Callable[..., tuple[int, CleanerReport]]:
+    """Le déplacement MBOX de la source du job, ses paramètres liés ; reste à passer progress_callback."""
+    if job.source == "regex":
+        return partial(move_scanned_regex_uids_to_trash, settings, uids=uids, min_age_days=job.min_age_days)
+    if job.source == "parsed_jobs":
+        return partial(
+            move_parsed_jobs_to_trash, settings, uids=uids, min_age_days=job.min_age_days, max_mails=job.max_mails
+        )
+    if job.source == "duplicates":
+        return partial(move_thunderbird_duplicates_to_trash, settings, uids=uids, min_age_days=job.min_age_days)
+    return partial(
+        move_thunderbird_to_trash, settings, uids=uids, min_age_days=job.min_age_days, max_mails=job.max_mails
+    )
+
+
+def _fail_job(job: CleanerScanJob | CleanerMoveJob, lock: threading.Lock, message: str) -> None:
+    with lock:
+        job.status = "error"
+        job.error = message
+        job.finished_at = time.time()
+
+
 def create_app() -> FastAPI:
     settings = get_settings()
     init_db(settings.db_path)
@@ -1880,62 +1925,14 @@ def create_app() -> FastAPI:
                 with _cleaner_jobs_lock:
                     return job.cancel_requested
 
+            scan = _cleaner_scan_call(settings, job, sender_regex, subject_regex)
             try:
-                if source == "imap":
-                    report = scan_old_promotions(
-                        settings,
-                        min_age_days=min_age_days,
-                        max_mails=max_mails,
-                        progress_callback=progress,
-                        should_cancel=should_cancel,
-                    )
-                elif source == "parsed_jobs":
-                    report = scan_parsed_job_mails(
-                        settings,
-                        min_age_days=min_age_days,
-                        max_mails=max_mails,
-                        progress_callback=progress,
-                        should_cancel=should_cancel,
-                    )
-                elif source == "duplicates":
-                    report = scan_thunderbird_duplicates(
-                        settings,
-                        min_age_days=min_age_days,
-                        max_mails=max_mails,
-                        progress_callback=progress,
-                        should_cancel=should_cancel,
-                    )
-                elif source == "regex":
-                    report = scan_thunderbird_regex(
-                        settings,
-                        sender_regex=sender_regex,
-                        subject_regex=subject_regex,
-                        regex_rules=regex_rules,
-                        min_age_days=min_age_days,
-                        max_mails=max_mails,
-                        progress_callback=progress,
-                        should_cancel=should_cancel,
-                    )
-                else:
-                    report = scan_thunderbird_promotions(
-                        settings,
-                        min_age_days=min_age_days,
-                        max_mails=max_mails,
-                        skip_mails=max(0, scan_offset),
-                        progress_callback=progress,
-                        should_cancel=should_cancel,
-                    )
+                report = scan(progress_callback=progress, should_cancel=should_cancel)
             except CleanerError as e:
-                with _cleaner_jobs_lock:
-                    job.status = "error"
-                    job.error = str(e)
-                    job.finished_at = time.time()
+                _fail_job(job, _cleaner_jobs_lock, str(e))
                 return
             except Exception as e:
-                with _cleaner_jobs_lock:
-                    job.status = "error"
-                    job.error = f"Erreur inattendue pendant le scan: {e}"
-                    job.finished_at = time.time()
+                _fail_job(job, _cleaner_jobs_lock, f"Erreur inattendue pendant le scan: {e}")
                 return
             with _cleaner_jobs_lock:
                 job.report = report
@@ -2179,49 +2176,15 @@ def create_app() -> FastAPI:
                         move_job.status = "cancelled"
                         move_job.finished_at = time.time()
                     return
-                if source == "regex":
-                    moved_count, report = move_scanned_regex_uids_to_trash(
-                        settings,
-                        uids=selected_uids,
-                        min_age_days=min_age_days,
-                        progress_callback=progress,
-                    )
-                    if scan_report is not None:
-                        report.scanned_count = scan_report.scanned_count
-                elif source == "parsed_jobs":
-                    moved_count, report = move_parsed_jobs_to_trash(
-                        settings,
-                        uids=selected_uids,
-                        min_age_days=min_age_days,
-                        max_mails=max_mails,
-                        progress_callback=progress,
-                    )
-                elif source == "duplicates":
-                    moved_count, report = move_thunderbird_duplicates_to_trash(
-                        settings,
-                        uids=selected_uids,
-                        min_age_days=min_age_days,
-                        progress_callback=progress,
-                    )
-                else:
-                    moved_count, report = move_thunderbird_to_trash(
-                        settings,
-                        uids=selected_uids,
-                        min_age_days=min_age_days,
-                        max_mails=max_mails,
-                        progress_callback=progress,
-                    )
+                move = _cleaner_move_call(settings, move_job, selected_uids)
+                moved_count, report = move(progress_callback=progress)
+                if source == "regex" and scan_report is not None:
+                    report.scanned_count = scan_report.scanned_count
             except CleanerError as e:
-                with _cleaner_move_jobs_lock:
-                    move_job.status = "error"
-                    move_job.error = str(e)
-                    move_job.finished_at = time.time()
+                _fail_job(move_job, _cleaner_move_jobs_lock, str(e))
                 return
             except Exception as e:
-                with _cleaner_move_jobs_lock:
-                    move_job.status = "error"
-                    move_job.error = f"Erreur inattendue pendant le deplacement: {e}"
-                    move_job.finished_at = time.time()
+                _fail_job(move_job, _cleaner_move_jobs_lock, f"Erreur inattendue pendant le deplacement: {e}")
                 return
             with _cleaner_move_jobs_lock:
                 move_job.status = "done"
