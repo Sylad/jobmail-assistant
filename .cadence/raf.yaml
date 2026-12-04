@@ -296,6 +296,11 @@ lots:
     review: { date: 2026-12-02, verdict: "conforme (2e revue) — tmp/lead/revue-L26-2.md : 9 points des deux revues corrigés, 160 tests ciblés verts, test des colonnes vérifié rouge sur l'ancien style ; notes : _media morte (tests/test_perso_l26.py:302), pos_run/pos_stale lus sans comparaison", commit: cc0e0a00e4ffaf78290586d7c2a27c9f0e028ef9 }
     ux: { date: 2026-12-02, verdict: "conforme (2e revue) — tmp/lead/ux-L26-2.md : à 1280 colonnes 1477/1477/1362 px, vide 5,7 % (avant 45 %), page 2 écrans au lieu de 3 ; tri interrompu en alerte, tri en cours visible ; axe 0 violation. Notes : colonne qui continue une section sans titre ; à 2560 px 720 px vides (plafond main 1600 px commun à l'app, à trancher par Sylvain)" }
     finished: 2026-12-02
+  - id: L27
+    title: "Passe qualité de décembre 2026 (D-31 du registre parent) : lancer cadence analyse, prendre les 2 ou 3 fichiers qui portent le plus de messages (complexité, doublons, code mort, longueur, bonnes pratiques), les nettoyer sans changer le comportement (tests verts avant et après), puis abaisser la base du cliquet (cadence analyse --ecrire) pour figer le gain. Mesure : le total du projet dans qualite/releve.csv baisse en S50 par rapport à S49, aucune règle ne remonte"
+    status: todo
+    estimate: 0.5
+    created: 2026-12-04
 acknowledged:
   - { sha: 2451f61971a86025ad35b3fc833393a169f87b47, subject: "plan: visible: true sur les lots « Revue UX — » (règle raf check de cadence L271)", date: 2026-10-23, reason: "plan seul : pose visible: true sur les revues UX, cite un lot du dépôt cadence" }
   - { sha: 0e0502c8025fe78d3c5953d7940013fede6a736d, subject: "config: la documentation suit le code (docs.sync) et l'étude de cas du projet est déclarée (docs.articles) — outillage cadence, lead 24-10", date: 2026-10-24, reason: "réglage d'outillage cadence (docs.sync, docs.articles), pas un lot du projet — lead 24-10" }
