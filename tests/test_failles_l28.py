@@ -7,6 +7,7 @@ GitHub cités (`npm audit` et OSV du 2026-12-30). Détail : `docs/maintenance/20
 from __future__ import annotations
 
 import ast
+import copy
 import json
 import subprocess
 from pathlib import Path
@@ -26,7 +27,13 @@ FLOORS = {
 
 
 def _version(version: str) -> tuple[int, ...]:
-    return tuple(int(n) for n in version.split("-")[0].split("."))
+    """Ordre des versions : une préversion (7.1.1-beta.1) précède sa version, `+build` ne compte pas."""
+    core, _, pre = version.partition("+")[0].partition("-")
+    return (*(int(n) for n in core.split(".")), 0 if pre else 1)
+
+
+def _fixed(version: str, floor: tuple[int, ...]) -> bool:
+    return _version(version) >= (*floor, 1)
 
 
 def _reaches_soupsieve(name: str) -> bool:
@@ -42,7 +49,7 @@ def test_every_locked_copy_is_fixed(name):
         if path in JUSTIFIED:
             assert version == JUSTIFIED[path], (path, version)
             continue
-        assert _version(version) >= FLOORS[name], (path, version)
+        assert _fixed(version, FLOORS[name]), (path, version)
 
 
 def _css_selector_uses(source: str) -> list[str]:
@@ -104,6 +111,8 @@ def test_no_css_selector_reaches_soupsieve():
 SONARJS = "node_modules/eslint-plugin-sonarjs"
 JUSTIFIED = {f"{SONARJS}/node_modules/minimatch": "10.2.6"}
 BEFORE_SHA = "d7cfcb4"
+# Même verrou, réduit à chemin → version (écrit depuis `git show` ci-dessus), lisible sans historique.
+BEFORE_FIXTURE = ROOT / "tests" / "fixtures" / "l28-verrou-avant.json"
 
 # Les 2 alertes Dependabot hautes ouvertes du dépôt : sortie de
 # `gh api repos/Sylad/jobmail-assistant/dependabot/alerts` relevée par la revue du lead du
@@ -121,28 +130,23 @@ def _major(version: str) -> int:
 
 def _resolved(lock: dict, path: str) -> str | None:
     """Version servie à `path` : la copie à ce chemin, sinon celle d'un node_modules parent."""
-    hosts = path.split("/node_modules/")
-    name = hosts.pop()
-    while hosts:
-        key = "/node_modules/".join([*hosts, name])
-        if key in lock:
-            return lock[key]["version"]
-        hosts.pop()
-    key = f"node_modules/{name}"
-    if key in lock:
-        return lock[key]["version"]
-    return None
+    cut = path.rfind("node_modules/")
+    host, name = path[:cut], path[cut:]
+    while True:
+        if host + name in lock:
+            return lock[host + name]["version"]
+        if not host:
+            return None
+        host = host[: host.rstrip("/").rfind("node_modules/")]
 
 
 def _major_changes(before: dict, after: dict) -> list[str]:
-    """Paquets dont la majeure servie change, copies imbriquées supprimées comprises."""
+    """Chemins dont la majeure servie change : copies imbriquées supprimées ou ajoutées comprises."""
     changes = []
-    for path, meta in before.items():
-        if not path:
-            continue
-        now = _resolved(after, path)
-        if now is not None and _major(now) != _major(meta["version"]):
-            changes.append(f"{path} {meta['version']} -> {now}")
+    for path in sorted(set(before) | set(after)):
+        was, now = (_resolved(lock, path) if path else None for lock in (before, after))
+        if was is not None and now is not None and _major(was) != _major(now):
+            changes.append(f"{path} {was} -> {now}")
     return changes
 
 
@@ -163,7 +167,14 @@ def test_resolution_falls_back_to_the_parent_copy():
 
 
 def test_no_major_change_since_the_lock_before_the_lot():
-    """Leçon de la revue : comparer les majeures avant et après, copies imbriquées supprimées comprises."""
+    """Leçon de la revue : comparer les majeures avant et après, copies imbriquées supprimées comprises.
+    Le verrou d'avant est versionné (chemin → version) : la CI clone sans l'historique."""
+    before = json.loads(BEFORE_FIXTURE.read_text(encoding="utf-8"))
+    assert _major_changes(before, LOCK) == []
+
+
+def test_versioned_lock_before_the_lot_is_the_one_of_git():
+    """Là où l'historique existe, le fichier versionné est bien le verrou de BEFORE_SHA."""
     shown = subprocess.run(
         ["git", "show", f"{BEFORE_SHA}:frontend/package-lock.json"],
         cwd=ROOT,
@@ -173,7 +184,10 @@ def test_no_major_change_since_the_lock_before_the_lot():
     )
     if shown.returncode != 0:
         pytest.skip(f"commit {BEFORE_SHA} absent de ce clone (clone superficiel)")
-    assert _major_changes(json.loads(shown.stdout)["packages"], LOCK) == []
+    packages = json.loads(shown.stdout)["packages"]
+    assert json.loads(BEFORE_FIXTURE.read_text(encoding="utf-8")) == {
+        path: {"version": meta["version"]} for path, meta in packages.items() if path
+    }
 
 
 @pytest.mark.parametrize("number", sorted(HIGH_ALERTS))
@@ -202,3 +216,53 @@ def test_the_note_no_longer_says_the_alerts_were_not_identified():
     text = NOTE.read_text(encoding="utf-8")
     assert "pas identifiées" not in text
     assert "n'a **pas** été lue" not in text
+
+
+# --- Relecture de la correction (2026-12-30) : les aides ci-dessus, cas par cas ------------------
+
+
+def test_resolution_of_first_level_and_scoped_packages():
+    """Chaque chemin du vrai verrou se résout à sa propre version (premier niveau et @portée compris)."""
+    assert (
+        _resolved(LOCK, "node_modules/cross-spawn") == LOCK["node_modules/cross-spawn"]["version"]
+    )
+    scoped = "node_modules/@isaacs/nonrecursive-glob-match"
+    assert _resolved(LOCK, scoped) == LOCK[scoped]["version"]
+    wrong = {
+        p: _resolved(LOCK, p) for p, m in LOCK.items() if p and _resolved(LOCK, p) != m["version"]
+    }
+    assert wrong == {}
+
+
+def test_major_change_of_a_first_level_package_is_seen():
+    after = copy.deepcopy(LOCK)
+    after["node_modules/cross-spawn"]["version"] = "8.0.0"
+    locked = LOCK["node_modules/cross-spawn"]["version"]
+    assert _major_changes(LOCK, after) == [f"node_modules/cross-spawn {locked} -> 8.0.0"]
+
+
+def test_major_change_by_an_added_nested_copy_is_seen():
+    """Sens inverse de la revue : une copie imbriquée AJOUTÉE dans une autre majeure."""
+    nested = f"{SONARJS}/node_modules/cross-spawn"
+    locked = LOCK["node_modules/cross-spawn"]["version"]
+    same = {**LOCK, nested: {"version": locked}}
+    other = {**LOCK, nested: {"version": "8.0.0"}}
+    assert _major_changes(LOCK, same) == []
+    assert _major_changes(LOCK, other) == [f"{nested} {locked} -> 8.0.0"]
+
+
+def test_prerelease_is_below_the_fixed_version_and_build_metadata_is_ignored():
+    assert _version("7.1.1-beta.1") < _version("7.1.1")
+    assert _version("7.1.0") < _version("7.1.1-beta.1")
+    assert _version("7.1.1+build.5") == _version("7.1.1")
+    assert not _fixed("7.1.1-beta.1", FLOORS["cross-spawn"])
+    assert _fixed("7.1.1", FLOORS["cross-spawn"])
+    assert not _fixed("7.1.0", FLOORS["cross-spawn"])
+
+
+def test_lock_before_the_lot_is_versioned_so_the_comparison_never_skips():
+    """La comparaison des majeures tourne aussi en CI (clone superficiel, sans le commit d'avant)."""
+    before = json.loads(BEFORE_FIXTURE.read_text(encoding="utf-8"))
+    assert before[f"{SONARJS}/node_modules/minimatch"] == {"version": "10.2.6"}
+    assert before["node_modules/cross-spawn"] == {"version": "7.0.6"}
+    assert len(before) == 277

@@ -43,3 +43,9 @@
 - `jobmail/web/app.py` (10 → 8) : `_cleaner_scan_call` / `_cleaner_move_call` (partial du bon scan/déplacement selon la source du job, mêmes arguments nommés qu'avant — les faux des tests les vérifient) et `_fail_job` sortent les choix de `/cleaner/scan/start` et `/cleaner/move-thunderbird-to-trash/start`.
 - `jobmail/web/plan_public.py` (2 → 0) : deux `# noqa: BLE001` morts (BLE n'est sélectionné nulle part) remplacés par un commentaire simple.
 - Caractérisation : `tests/test_cleaner_l27.py` (16 cas, verts sur l'ancien code puis le nouveau). Reste lourd : `create_app` (C901/PLR0915, toutes les routes imbriquées) et les PLR0913 des signatures publiques (arguments Form, kwargs des scans).
+
+## Failles connues — relevé du 30-12 (L28, 2026-12-30)
+- Aucun écran touché. Note : `docs/maintenance/2026-12-failles.md` ; garde : `tests/test_failles_l28.py`.
+- Verrou npm refait par `npm update cross-spawn minimatch --package-lock-only` (pas `npm audit fix`, qui monte eslint-plugin-sonarjs à 4.2.3 et sa copie de minimatch de 10 à 11) : cross-spawn 7.1.2 (1 critique, 2 hautes = alertes Dependabot n° 3 et 5), minimatch commun 11.0.31. Aucun paquet ne change de majeure ; `tests/fixtures/l28-verrou-avant.json` (verrou de d7cfcb4, chemin → version) sert à le comparer, CI comprise.
+- Justifié, non corrigé : soupsieve 2.10 (2 hautes, sélecteurs CSS jamais utilisés par `jobmail/`, gardé par AST) et minimatch 10.2.6 sous SonarJS (2 modérées, aucun correctif en 10.x) ; `npm audit` rend donc 2 modérées. Les deux montées majeures (soupsieve ≥ 4, SonarJS 4.2.3) sont des lots à part.
+- Les 4 alertes Dependabot non hautes n'ont pas été lues (`gh` absent de la session d'écriture) : état inconnu, dit dans la note.
