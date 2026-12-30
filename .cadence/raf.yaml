@@ -306,12 +306,15 @@ lots:
     finished: 2026-12-04
   - id: L28
     title: "Failles connues (D-32 du registre parent), relevé du 30-12 : Dependabot 2 hautes, npm audit 1 critique. Corriger ou justifier chaque critique et chaque haute : npm audit fix sans --force ; une montée majeure devient un lot à part ; build et tests verts"
-    status: todo
+    status: done
     estimate: 0.5
     created: 2026-12-30
     notes:
       - { date: 2026-12-30, text: "Décision prise d'office (recommandation du run), à tenir pour acquise en revue : DÉCISION-LEAD : ouvrir un lot pour monter soupsieve de 2.10 à >=4.0.0 et confirmer que les 2 hautes de Dependabot (liste illisible ici, sans accès GitHub) sont bien les siennes ? Recommandation : oui, les 596 tests d'origine passent avec 4.1.6. " }
       - { date: 2026-12-30, text: "Décision prise d'office (recommandation du run), à tenir pour acquise en revue : DÉCISION-LEAD : garder minimatch 10.2.6 sous eslint-plugin-sonarjs laisse 2 modérées à npm audit (GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4) et peut laisser ouvertes les alertes Dependabot non hautes qui les visent (numéros non lus ici) ; ouvrir un lot pour `npm audit fix` (SonarJS 4.2.3, minimatch 10 → 11) et un pour soupsieve >= 4.0.0 ? Recommandation : oui pour les deux, essais verts (audit à 0, ESLint à 31 constats). " }
+    review: { date: 2026-12-30, verdict: "conforme : revue auto 2c1c2215100162a3db016dcd0a43d20549ac1307 (.cadence/revues/jobmail-assistant-L28.md), reporté sur main a6d6b07", commit: a6d6b07a243df8a5f99e6ecf21efcf4778ac8ca9, time: "10:06", instant: "2026-12-30T09:06:10.790Z" }
+    started: 2026-12-30
+    finished: 2026-12-30
 acknowledged:
   - { sha: 2451f61971a86025ad35b3fc833393a169f87b47, subject: "plan: visible: true sur les lots « Revue UX — » (règle raf check de cadence L271)", date: 2026-10-23, reason: "plan seul : pose visible: true sur les revues UX, cite un lot du dépôt cadence" }
   - { sha: 0e0502c8025fe78d3c5953d7940013fede6a736d, subject: "config: la documentation suit le code (docs.sync) et l'étude de cas du projet est déclarée (docs.articles) — outillage cadence, lead 24-10", date: 2026-10-24, reason: "réglage d'outillage cadence (docs.sync, docs.articles), pas un lot du projet — lead 24-10" }
