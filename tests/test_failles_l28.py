@@ -24,15 +24,56 @@ FLOORS = {
 }
 
 
+def _reaches_soupsieve(name: str) -> bool:
+    return name.split(".")[0] == "soupsieve" or f"{name}.".startswith("bs4.css.")
+
+
 @pytest.mark.parametrize("name", sorted(FLOORS))
 def test_every_locked_copy_is_fixed(name):
     """Toutes les copies comptent, y compris imbriquées (minimatch l'était sous eslint-plugin-sonarjs)."""
     copies = {k: v["version"] for k, v in LOCK.items() if k.endswith(f"node_modules/{name}")}
+    assert copies, f"{name} absent du verrou : retirer son plancher de FLOORS s'il n'est plus tiré"
     for path, version in copies.items():
         assert tuple(int(n) for n in version.split("-")[0].split(".")) >= FLOORS[name], (
             path,
             version,
         )
+
+
+def _css_selector_uses(source: str) -> list[str]:
+    """Accès à soupsieve : import de soupsieve ou de bs4.css, attribut .select / .select_one / .css."""
+    found = []
+    for node in ast.walk(ast.parse(source)):
+        if isinstance(node, ast.Attribute) and node.attr in {"select", "select_one", "css"}:
+            found.append(f"{node.lineno} .{node.attr}")
+        if isinstance(node, ast.Import):
+            names = [a.name for a in node.names]
+        elif isinstance(node, ast.ImportFrom):
+            names = [f"{node.module or ''}.{a.name}" for a in node.names]
+        else:
+            continue
+        found += [f"{node.lineno} import {n}" for n in names if _reaches_soupsieve(n)]
+    return found
+
+
+@pytest.mark.parametrize(
+    "extra",
+    [
+        "soup.select('a')",
+        "soup.select_one('a')",
+        "soup.css.iselect('a')",
+        "import soupsieve",
+        "from soupsieve import compile",
+        "import bs4.css",
+        "from bs4.css import CSS",
+        "from bs4 import css",
+    ],
+)
+def test_guard_sees_each_way_to_soupsieve(extra):
+    """Chaque voie, ajoutée au vrai `jobmail/mail/parser.py` (en mémoire), est vue."""
+    source = (ROOT / "jobmail" / "mail" / "parser.py").read_text(encoding="utf-8")
+    assert _css_selector_uses(source) == []
+    assert _css_selector_uses(f"{source}\n{extra}\n")
 
 
 def test_no_css_selector_reaches_soupsieve():
@@ -41,13 +82,9 @@ def test_no_css_selector_reaches_soupsieve():
     Un appel ajouté ici rend la montée de soupsieve nécessaire avant de livrer."""
     files = sorted((ROOT / "jobmail").rglob("*.py"))
     assert ROOT / "jobmail" / "mail" / "parser.py" in files
-    found = []
-    for file in files:
-        for node in ast.walk(ast.parse(file.read_text(encoding="utf-8"))):
-            if isinstance(node, ast.Attribute) and node.attr in {"select", "select_one", "css"}:
-                found.append(f"{file.relative_to(ROOT)}:{node.lineno} .{node.attr}")
-            if isinstance(node, (ast.Import, ast.ImportFrom)):
-                names = [a.name for a in node.names] + [getattr(node, "module", None) or ""]
-                if any(n.split(".")[0] == "soupsieve" for n in names):
-                    found.append(f"{file.relative_to(ROOT)}:{node.lineno} import soupsieve")
+    found = {
+        str(file.relative_to(ROOT)): uses
+        for file in files
+        if (uses := _css_selector_uses(file.read_text(encoding="utf-8")))
+    }
     assert not found, found
