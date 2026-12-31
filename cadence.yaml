@@ -18,7 +18,11 @@ docs:
 # precheck: true = le contrôle préalable cherche si le lot est déjà livré, sur Sonnet.
 porte:
   # Un test de la porte lit le plan (tests/test_plan_web.py, titres publics) : verify --gate rejoue sous des commits de plan seuls (cadence L450). Oubli constaté le 01-11 : un titre public de 105 caractères poussé sur main.
-  gate: { readsPlan: true }
+  # install (31-12, condamnation I21) : la porte tourne sur dark-blue ; une .venv copiée y garde un lien vers le Python de Big-Blue, absent là-bas.
+  # Pas de « -e » : il viserait la copie temporaire de la porte ; « python -m pytest » lit le paquet du dossier courant.
+  gate:
+    readsPlan: true
+    install: P=$(command -v python3.12 || echo "$HOME/.local/bin/python3.12"); "$P" -m venv .venv && .venv/bin/pip install -q '.[dev]' && npm --prefix frontend ci
   test: .venv/bin/python -m pytest -q
   build: .venv/bin/ruff check . && npm --prefix frontend run build
 
