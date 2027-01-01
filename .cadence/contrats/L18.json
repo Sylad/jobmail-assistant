@@ -264,7 +264,7 @@
       "citation_verifiee": true,
       "rendu": {
         "fait": true,
-        "preuve": "docs/maintenance/2027-01-technos.md:46"
+        "preuve": "docs/maintenance/2027-01-technos.md:107"
       }
     },
     {
@@ -276,7 +276,7 @@
       "citation_verifiee": true,
       "rendu": {
         "fait": true,
-        "preuve": ".cadence/carte.md"
+        "preuve": "docs/maintenance/2027-01-technos.md:107"
       }
     },
     {
@@ -648,7 +648,7 @@
       "citation_verifiee": true,
       "rendu": {
         "fait": false,
-        "raison": "aucun paquet monté : la demande borne cette passe à la correction de la revue par le plus petit changement ; la montée complète change cinq majeures servies (note du lot) ; décision demandée au lead"
+        "raison": "aucun paquet monté : décision du lead du 01-01, la montée des mineures et correctifs part dans un lot à part (la montée en bloc change cinq majeures servies, note du lot)"
       }
     },
     {
@@ -803,8 +803,8 @@
       "citation": "La porte du projet est verte",
       "citation_verifiee": true,
       "rendu": {
-        "fait": false,
-        "raison": "la porte de fin est rouge sur son contrôle intégré format-ruff : ruff 0.17 ne liste plus ses fichiers en « Would reformat: », la porte n'en lit aucun (vert avec ruff 0.15.14, 55 gelées) ; le diff du lot ne touche aucun fichier Python ; le corriger dans le dépôt demanderait de reformater 55 fichiers, hors de la demande : décision demandée au lead (docs/maintenance/2027-01-technos.md, dernière section)"
+        "fait": true,
+        "preuve": "docs/maintenance/2027-01-technos.md:107"
       }
     },
     {

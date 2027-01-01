@@ -103,3 +103,18 @@ Alertes Dependabot : `gh` est absent de cette session, la liste ouverte n'a pas
   sortie de ruff 0.17 par la porte) ou du `ruff` installé sur l'hôte. Décision
   demandée au lead. Aucune base `.cadence/analyse/format-ruff.json` n'est
   versionnée ; celle que l'essai a écrite a été retirée (la base est au lead).
+
+## Décisions du lead et porte rejouée (01-01, après la question)
+
+- Contrôle de format : le `ruff` du PATH de la machine est ramené à 0.15.14 ; la
+  lecture de la sortie de ruff 0.17 est corrigée dans cadence (son lot L1387).
+  Rien n'est reformaté dans ce dépôt et aucune base `format-ruff.json` n'est
+  versionnée par ce lot (celle que l'analyse réécrit à chaque passage a été
+  retirée).
+- Porte rejouée telle quelle, dépôt inchangé, charge de la machine 4,3 :
+  `cadence analyse --contre main` code 0 (ruff 23 gelées, eslint 31, vue-tsc 0,
+  format-ruff 55, rien n'empire) ; `.venv/bin/ruff check .` vert ;
+  `npm --prefix frontend run build` code 0, bundle identique (`git status`
+  vide) ; `.venv/bin/python -m pytest -q` code 0.
+- La montée des mineures et correctifs part dans un lot à part, pas ici ;
+  eslint-plugin-sonarjs n'est pas épinglé.
