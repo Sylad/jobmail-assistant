@@ -10,7 +10,10 @@
       "ou": "",
       "citation": "l'appliquer d'abord (git am --3way)",
       "citation_verifiee": true,
-      "rendu": null
+      "rendu": {
+        "fait": true,
+        "preuve": "docs/maintenance/2027-01-technos.md:9"
+      }
     },
     {
       "n": 2,
@@ -19,7 +22,10 @@
       "ou": "",
       "citation": "git am --3way",
       "citation_verifiee": true,
-      "rendu": null
+      "rendu": {
+        "fait": true,
+        "preuve": "docs/maintenance/2027-01-technos.md:9"
+      }
     },
     {
       "n": 3,
@@ -28,7 +34,10 @@
       "ou": "",
       "citation": "sans ses images (à refaire si le lot en demande)",
       "citation_verifiee": true,
-      "rendu": null
+      "rendu": {
+        "fait": false,
+        "raison": "le lot ne demande aucune image : aucun écran touché, le patch ne porte que le verrou"
+      }
     },
     {
       "n": 4,
@@ -37,7 +46,10 @@
       "ou": "",
       "citation": "Corriger les défauts de la revue",
       "citation_verifiee": true,
-      "rendu": null
+      "rendu": {
+        "fait": true,
+        "preuve": "docs/maintenance/2027-01-technos.md:18"
+      }
     },
     {
       "n": 5,
@@ -46,7 +58,10 @@
       "ou": "",
       "citation": "les MAJEURS seulement",
       "citation_verifiee": true,
-      "rendu": null
+      "rendu": {
+        "fait": true,
+        "preuve": "docs/maintenance/2027-01-technos.md:18"
+      }
     },
     {
       "n": 6,
@@ -55,7 +70,10 @@
       "ou": "",
       "citation": "chacun avec le scénario de la revue comme test",
       "citation_verifiee": true,
-      "rendu": null
+      "rendu": {
+        "fait": true,
+        "preuve": "tests/test_failles_l28.py:153"
+      }
     },
     {
       "n": 7,
@@ -64,7 +82,10 @@
       "ou": "",
       "citation": "ne touche pas aux mineurs",
       "citation_verifiee": true,
-      "rendu": null
+      "rendu": {
+        "fait": true,
+        "preuve": "docs/maintenance/2027-01-technos.md:20"
+      }
     },
     {
       "n": 8,
@@ -73,7 +94,10 @@
       "ou": "",
       "citation": "Le plus petit changement qui corrige.",
       "citation_verifiee": true,
-      "rendu": null
+      "rendu": {
+        "fait": true,
+        "preuve": "frontend/package-lock.json"
+      }
     },
     {
       "n": 9,
@@ -82,7 +106,10 @@
       "ou": "",
       "citation": "Tests ciblés seulement.",
       "citation_verifiee": true,
-      "rendu": null
+      "rendu": {
+        "fait": true,
+        "preuve": "docs/maintenance/2027-01-technos.md:82"
+      }
     },
     {
       "n": 10,
@@ -91,7 +118,10 @@
       "ou": "",
       "citation": "lire en entier le lot au plan, ses notes et précisions comprises",
       "citation_verifiee": true,
-      "rendu": null
+      "rendu": {
+        "fait": true,
+        "preuve": ".cadence/raf.yaml:195"
+      }
     },
     {
       "n": 11,
@@ -100,7 +130,10 @@
       "ou": "",
       "citation": "ses critères numérotés sont ceux de l'acceptation",
       "citation_verifiee": true,
-      "rendu": null
+      "rendu": {
+        "fait": true,
+        "preuve": "docs/maintenance/2027-01-technos.md"
+      }
     },
     {
       "n": 12,
@@ -109,7 +142,10 @@
       "ou": "",
       "citation": "ses voisins sont à traiter ou à laisser avec la raison",
       "citation_verifiee": true,
-      "rendu": null
+      "rendu": {
+        "fait": true,
+        "preuve": "docs/maintenance/2027-01-technos.md:49"
+      }
     },
     {
       "n": 13,
@@ -118,7 +154,10 @@
       "ou": "",
       "citation": "la recommandation de chacune de ses questions vaut décision du lead",
       "citation_verifiee": true,
-      "rendu": null
+      "rendu": {
+        "fait": false,
+        "raison": "la fiche ne contient aucune question : aucune recommandation à appliquer"
+      }
     },
     {
       "n": 14,
@@ -127,7 +166,10 @@
       "ou": "",
       "citation": "les données de test viennent d'une vraie source du projet (registre, journal, état réel, image de CI)",
       "citation_verifiee": true,
-      "rendu": null
+      "rendu": {
+        "fait": true,
+        "preuve": "tests/test_failles_l28.py:107"
+      }
     },
     {
       "n": 15,
@@ -136,7 +178,10 @@
       "ou": "",
       "citation": "citée dans le test",
       "citation_verifiee": true,
-      "rendu": null
+      "rendu": {
+        "fait": true,
+        "preuve": "tests/test_failles_l28.py:107"
+      }
     },
     {
       "n": 16,
@@ -145,7 +190,10 @@
       "ou": "",
       "citation": "la donnée de ce qui est montré doit se voir",
       "citation_verifiee": true,
-      "rendu": null
+      "rendu": {
+        "fait": false,
+        "raison": "aucun écran touché, aucune capture de preuve à faire"
+      }
     },
     {
       "n": 17,
@@ -154,7 +202,10 @@
       "ou": "",
       "citation": "si ta sonde ne sert pas cette donnée, sers-la depuis un vrai fichier",
       "citation_verifiee": true,
-      "rendu": null
+      "rendu": {
+        "fait": false,
+        "raison": "aucun écran touché, aucune sonde d'écran"
+      }
     },
     {
       "n": 18,
@@ -163,7 +214,10 @@
       "ou": "",
       "citation": "aucun état déduit d'un texte libre par motif : lire un champ fixe",
       "citation_verifiee": true,
-      "rendu": null
+      "rendu": {
+        "fait": true,
+        "preuve": "docs/maintenance/2027-01-technos.md:61"
+      }
     },
     {
       "n": 19,
@@ -172,7 +226,10 @@
       "ou": "",
       "citation": "sinon dire inconnu",
       "citation_verifiee": true,
-      "rendu": null
+      "rendu": {
+        "fait": true,
+        "preuve": "docs/maintenance/2027-01-technos.md:61"
+      }
     },
     {
       "n": 20,
@@ -181,7 +238,10 @@
       "ou": "",
       "citation": "relire l'état juste avant d'écrire",
       "citation_verifiee": true,
-      "rendu": null
+      "rendu": {
+        "fait": true,
+        "preuve": "docs/maintenance/2027-01-technos.md:69"
+      }
     },
     {
       "n": 21,
@@ -190,7 +250,10 @@
       "ou": "",
       "citation": "jouer la commande que chaque message conseille",
       "citation_verifiee": true,
-      "rendu": null
+      "rendu": {
+        "fait": true,
+        "preuve": "docs/maintenance/2027-01-technos.md:66"
+      }
     },
     {
       "n": 22,
@@ -199,7 +262,10 @@
       "ou": "",
       "citation": "s'il te manque une décision du lead (plafond, choix non écrit, accord), ne la contourne pas",
       "citation_verifiee": true,
-      "rendu": null
+      "rendu": {
+        "fait": true,
+        "preuve": "docs/maintenance/2027-01-technos.md:46"
+      }
     },
     {
       "n": 23,
@@ -208,7 +274,10 @@
       "ou": "",
       "citation": "finis le message du dernier commit par une ligne « DÉCISION-LEAD : <la question, ta recommandation> »",
       "citation_verifiee": true,
-      "rendu": null
+      "rendu": {
+        "fait": true,
+        "preuve": ".cadence/carte.md"
+      }
     },
     {
       "n": 24,
@@ -217,7 +286,10 @@
       "ou": "",
       "citation": "une preuve de durée tient en 3 tirages avant et 3 après",
       "citation_verifiee": true,
-      "rendu": null
+      "rendu": {
+        "fait": false,
+        "raison": "aucune preuve de durée n'est demandée ni faite dans ce lot"
+      }
     },
     {
       "n": 25,
@@ -226,7 +298,10 @@
       "ou": "",
       "citation": "une seule version de node",
       "citation_verifiee": true,
-      "rendu": null
+      "rendu": {
+        "fait": false,
+        "raison": "aucune preuve de durée n'est demandée ni faite dans ce lot"
+      }
     },
     {
       "n": 26,
@@ -235,7 +310,10 @@
       "ou": "",
       "citation": "sans charge fabriquée",
       "citation_verifiee": true,
-      "rendu": null
+      "rendu": {
+        "fait": false,
+        "raison": "aucune preuve de durée n'est demandée ni faite dans ce lot"
+      }
     },
     {
       "n": 27,
@@ -244,7 +322,10 @@
       "ou": "",
       "citation": "en 15 min au plus au total",
       "citation_verifiee": true,
-      "rendu": null
+      "rendu": {
+        "fait": false,
+        "raison": "aucune preuve de durée n'est demandée ni faite dans ce lot"
+      }
     },
     {
       "n": 28,
@@ -253,7 +334,10 @@
       "ou": "",
       "citation": "écris la charge à côté du chiffre",
       "citation_verifiee": true,
-      "rendu": null
+      "rendu": {
+        "fait": false,
+        "raison": "aucune preuve de durée n'est demandée ni faite dans ce lot"
+      }
     },
     {
       "n": 29,
@@ -262,7 +346,10 @@
       "ou": "",
       "citation": "un test déjà vert dont le code n'a pas changé ne se rejoue pas",
       "citation_verifiee": true,
-      "rendu": null
+      "rendu": {
+        "fait": true,
+        "preuve": "docs/maintenance/2027-01-technos.md:82"
+      }
     },
     {
       "n": 30,
@@ -271,7 +358,10 @@
       "ou": "",
       "citation": "la suite ENTIÈRE du projet ne se joue pas dans ta session, ni par la relecture",
       "citation_verifiee": true,
-      "rendu": null
+      "rendu": {
+        "fait": true,
+        "preuve": "docs/maintenance/2027-01-technos.md:82"
+      }
     },
     {
       "n": 31,
@@ -280,7 +370,10 @@
       "ou": "",
       "citation": "pendant le lot, seulement les tests des fichiers touchés et de ceux qui les importent",
       "citation_verifiee": true,
-      "rendu": null
+      "rendu": {
+        "fait": true,
+        "preuve": "docs/maintenance/2027-01-technos.md:82"
+      }
     },
     {
       "n": 32,
@@ -289,7 +382,10 @@
       "ou": "",
       "citation": "une suite entière seulement pour comprendre un rouge de la porte",
       "citation_verifiee": true,
-      "rendu": null
+      "rendu": {
+        "fait": false,
+        "raison": "sans objet dans la session : la porte de fin n'a rendu aucun rouge, aucune suite entière jouée"
+      }
     },
     {
       "n": 33,
@@ -298,7 +394,10 @@
       "ou": "",
       "citation": "trois passages et 25 min au plus",
       "citation_verifiee": true,
-      "rendu": null
+      "rendu": {
+        "fait": false,
+        "raison": "la demande n'est pas de mesurer la porte ou la suite"
+      }
     },
     {
       "n": 34,
@@ -307,7 +406,10 @@
       "ou": "",
       "citation": "jamais remis à un autre lot",
       "citation_verifiee": true,
-      "rendu": null
+      "rendu": {
+        "fait": false,
+        "raison": "la demande n'est pas de mesurer la porte ou la suite"
+      }
     },
     {
       "n": 35,
@@ -316,7 +418,10 @@
       "ou": "",
       "citation": "à contrôler une par une sur ton diff",
       "citation_verifiee": true,
-      "rendu": null
+      "rendu": {
+        "fait": true,
+        "preuve": "docs/maintenance/2027-01-technos.md:66"
+      }
     },
     {
       "n": 36,
@@ -325,7 +430,10 @@
       "ou": "",
       "citation": "Comparer les versions majeures de chaque dépendance transitive avant et après npm audit fix",
       "citation_verifiee": true,
-      "rendu": null
+      "rendu": {
+        "fait": true,
+        "preuve": "tests/test_failles_l28.py:169"
+      }
     },
     {
       "n": 37,
@@ -334,7 +442,10 @@
       "ou": "",
       "citation": "y compris les copies imbriquées supprimées du verrou",
       "citation_verifiee": true,
-      "rendu": null
+      "rendu": {
+        "fait": true,
+        "preuve": "tests/test_failles_l28.py:169"
+      }
     },
     {
       "n": 38,
@@ -343,7 +454,10 @@
       "ou": "",
       "citation": "Rapprocher chaque alerte Dependabot ouverte de son identifiant GHSA",
       "citation_verifiee": true,
-      "rendu": null
+      "rendu": {
+        "fait": false,
+        "raison": "gh est absent de la session : la liste des alertes Dependabot ouvertes n'a pas pu être relue, état dit inconnu dans la note du lot ; seul le rapprochement de décembre (alertes 3 et 5, cross-spawn 7.1.2, inchangé) reste"
+      }
     },
     {
       "n": 39,
@@ -352,7 +466,10 @@
       "ou": "",
       "citation": "du paquet verrouillé",
       "citation_verifiee": true,
-      "rendu": null
+      "rendu": {
+        "fait": false,
+        "raison": "gh est absent de la session : la liste des alertes Dependabot ouvertes n'a pas pu être relue, état dit inconnu dans la note du lot ; seul le rapprochement de décembre (alertes 3 et 5, cross-spawn 7.1.2, inchangé) reste"
+      }
     },
     {
       "n": 40,
@@ -361,7 +478,10 @@
       "ou": "",
       "citation": "et de la version corrigée avant de rendre un lot de sécurité",
       "citation_verifiee": true,
-      "rendu": null
+      "rendu": {
+        "fait": false,
+        "raison": "gh est absent de la session : la liste des alertes Dependabot ouvertes n'a pas pu être relue, état dit inconnu dans la note du lot ; seul le rapprochement de décembre (alertes 3 et 5, cross-spawn 7.1.2, inchangé) reste"
+      }
     },
     {
       "n": 41,
@@ -370,7 +490,10 @@
       "ou": "",
       "citation": "Simuler sur le verrou la prochaine montée légitime (correctif, puis majeure)",
       "citation_verifiee": true,
-      "rendu": null
+      "rendu": {
+        "fait": true,
+        "preuve": "docs/maintenance/2027-01-technos.md:74"
+      }
     },
     {
       "n": 42,
@@ -379,7 +502,10 @@
       "ou": "",
       "citation": "(correctif, puis majeure)",
       "citation_verifiee": true,
-      "rendu": null
+      "rendu": {
+        "fait": true,
+        "preuve": "docs/maintenance/2027-01-technos.md:74"
+      }
     },
     {
       "n": 43,
@@ -388,7 +514,10 @@
       "ou": "",
       "citation": "vérifier que le test de garde ne rougit que sur une version vulnérable",
       "citation_verifiee": true,
-      "rendu": null
+      "rendu": {
+        "fait": true,
+        "preuve": "docs/maintenance/2027-01-technos.md:74"
+      }
     },
     {
       "n": 44,
@@ -397,7 +526,10 @@
       "ou": "",
       "citation": "lance un sous-agent neuf (outil Agent, general-purpose)",
       "citation_verifiee": true,
-      "rendu": null
+      "rendu": {
+        "fait": true,
+        "preuve": ".cadence/carte.md"
+      }
     },
     {
       "n": 45,
@@ -406,7 +538,10 @@
       "ou": "",
       "citation": "avec la demande du lot et le diff à lire lui-même, sans ton résumé",
       "citation_verifiee": true,
-      "rendu": null
+      "rendu": {
+        "fait": true,
+        "preuve": ".cadence/carte.md"
+      }
     },
     {
       "n": 46,
@@ -415,7 +550,10 @@
       "ou": "",
       "citation": "il cherche ce qui casse (les points ci-dessus",
       "citation_verifiee": true,
-      "rendu": null
+      "rendu": {
+        "fait": true,
+        "preuve": ".cadence/carte.md"
+      }
     },
     {
       "n": 47,
@@ -424,7 +562,10 @@
       "ou": "",
       "citation": "chaque critère du lot un par un",
       "citation_verifiee": true,
-      "rendu": null
+      "rendu": {
+        "fait": true,
+        "preuve": ".cadence/carte.md"
+      }
     },
     {
       "n": 48,
@@ -433,7 +574,10 @@
       "ou": "",
       "citation": "rend chaque défaut avec une commande qui le montre",
       "citation_verifiee": true,
-      "rendu": null
+      "rendu": {
+        "fait": true,
+        "preuve": ".cadence/carte.md"
+      }
     },
     {
       "n": 49,
@@ -442,7 +586,10 @@
       "ou": "",
       "citation": "Corrige TOUT défaut montré dans ce que CE run a écrit, petit ou grand",
       "citation_verifiee": true,
-      "rendu": null
+      "rendu": {
+        "fait": true,
+        "preuve": ".cadence/carte.md"
+      }
     },
     {
       "n": 50,
@@ -451,7 +598,10 @@
       "ou": "",
       "citation": "avec un test vu rouge puis vert",
       "citation_verifiee": true,
-      "rendu": null
+      "rendu": {
+        "fait": false,
+        "raison": "le seul défaut de relecture corrigé dans un fichier est une preuve écrite de la note (npm ci rejoué sans --ignore-scripts) : aucun comportement testable, donc pas de test rouge puis vert ; les autres étaient les livrables de fin (lignes du commit, rendus du contrat)"
+      }
     },
     {
       "n": 51,
@@ -460,7 +610,10 @@
       "ou": "",
       "citation": "en correction de revue, les mineurs anciens restent laissés",
       "citation_verifiee": true,
-      "rendu": null
+      "rendu": {
+        "fait": true,
+        "preuve": ".cadence/carte.md"
+      }
     },
     {
       "n": 52,
@@ -469,7 +622,10 @@
       "ou": "",
       "citation": "une seule relecture",
       "citation_verifiee": true,
-      "rendu": null
+      "rendu": {
+        "fait": true,
+        "preuve": ".cadence/carte.md"
+      }
     },
     {
       "n": 53,
@@ -478,7 +634,10 @@
       "ou": "",
       "citation": "Écris dans le dernier commit « RELECTURE : <n> défaut(s) trouvé(s), <n> corrigé(s) »",
       "citation_verifiee": true,
-      "rendu": null
+      "rendu": {
+        "fait": true,
+        "preuve": ".cadence/carte.md"
+      }
     },
     {
       "n": 54,
@@ -487,7 +646,10 @@
       "ou": "",
       "citation": "Mise à jour mensuelle des technos et dépendances (D-1 du registre\n  parent) : versions mineures et correctifs",
       "citation_verifiee": true,
-      "rendu": null
+      "rendu": {
+        "fait": false,
+        "raison": "aucun paquet monté : la demande borne cette passe à la correction de la revue par le plus petit changement ; la montée complète change cinq majeures servies (note du lot) ; décision demandée au lead"
+      }
     },
     {
       "n": 55,
@@ -496,7 +658,10 @@
       "ou": "",
       "citation": "majeures proposées à part",
       "citation_verifiee": true,
-      "rendu": null
+      "rendu": {
+        "fait": true,
+        "preuve": "docs/maintenance/2027-01-technos.md:23"
+      }
     },
     {
       "n": 56,
@@ -505,7 +670,10 @@
       "ou": "",
       "citation": "noter\n  chaque régression trouvée",
       "citation_verifiee": true,
-      "rendu": null
+      "rendu": {
+        "fait": true,
+        "preuve": "docs/maintenance/2027-01-technos.md:9"
+      }
     },
     {
       "n": 57,
@@ -514,7 +682,10 @@
       "ou": "",
       "citation": "et sa correction",
       "citation_verifiee": true,
-      "rendu": null
+      "rendu": {
+        "fait": true,
+        "preuve": "docs/maintenance/2027-01-technos.md:18"
+      }
     },
     {
       "n": 58,
@@ -523,7 +694,10 @@
       "ou": "Critères d'acceptation, 1",
       "citation": "Chaque paquet ci-dessus est monté",
       "citation_verifiee": true,
-      "rendu": null
+      "rendu": {
+        "fait": false,
+        "raison": "aucun paquet de la fiche n'est monté ; la raison de chacun est en note du lot (docs/maintenance/2027-01-technos.md)"
+      }
     },
     {
       "n": 59,
@@ -532,7 +706,10 @@
       "ou": "Critères d'acceptation, 1",
       "citation": "ou la raison de ne pas le monter est écrite en note du lot",
       "citation_verifiee": true,
-      "rendu": null
+      "rendu": {
+        "fait": true,
+        "preuve": "docs/maintenance/2027-01-technos.md:21"
+      }
     },
     {
       "n": 60,
@@ -541,7 +718,10 @@
       "ou": "frontend/package-lock.json",
       "citation": "Failles critiques/hautes/modérées : (0, 0, 2) → (0, 0, 0)",
       "citation_verifiee": true,
-      "rendu": null
+      "rendu": {
+        "fait": false,
+        "raison": "npm audit reste à (0, 0, 2) : les 2 modérées (minimatch 10.2.6 sous SonarJS) ne se ferment que par la majeure minimatch 11, réservée à un lot à part par la revue"
+      }
     },
     {
       "n": 61,
@@ -550,7 +730,10 @@
       "ou": "frontend/package-lock.json",
       "citation": "écarté, conflit de bornes : @isaacs/nonrecursive-glob-match",
       "citation_verifiee": true,
-      "rendu": null
+      "rendu": {
+        "fait": true,
+        "preuve": "docs/maintenance/2027-01-technos.md:49"
+      }
     },
     {
       "n": 62,
@@ -559,7 +742,10 @@
       "ou": "Critères d'acceptation, 2",
       "citation": "Aucune faille critique ou haute avec correctif ne reste",
       "citation_verifiee": true,
-      "rendu": null
+      "rendu": {
+        "fait": true,
+        "preuve": "docs/maintenance/2027-01-technos.md:53"
+      }
     },
     {
       "n": 63,
@@ -568,7 +754,10 @@
       "ou": "Critères d'acceptation, 2",
       "citation": "sinon, preuve qu'elle n'est pas atteignable chez nous",
       "citation_verifiee": true,
-      "rendu": null
+      "rendu": {
+        "fait": false,
+        "raison": "sans objet : aucune faille critique ou haute ne reste"
+      }
     },
     {
       "n": 64,
@@ -577,7 +766,10 @@
       "ou": "Critères d'acceptation, 3",
       "citation": "npm ci strict passe sur chaque verrou",
       "citation_verifiee": true,
-      "rendu": null
+      "rendu": {
+        "fait": true,
+        "preuve": "docs/maintenance/2027-01-technos.md:71"
+      }
     },
     {
       "n": 65,
@@ -586,7 +778,10 @@
       "ou": "Critères d'acceptation, 3",
       "citation": "aucun --force",
       "citation_verifiee": true,
-      "rendu": null
+      "rendu": {
+        "fait": true,
+        "preuve": "docs/maintenance/2027-01-technos.md:71"
+      }
     },
     {
       "n": 66,
@@ -595,7 +790,10 @@
       "ou": "Critères d'acceptation, 3",
       "citation": "ni --legacy-peer-deps",
       "citation_verifiee": true,
-      "rendu": null
+      "rendu": {
+        "fait": true,
+        "preuve": "docs/maintenance/2027-01-technos.md:71"
+      }
     },
     {
       "n": 67,
@@ -604,7 +802,10 @@
       "ou": "Critères d'acceptation, 4",
       "citation": "La porte du projet est verte",
       "citation_verifiee": true,
-      "rendu": null
+      "rendu": {
+        "fait": false,
+        "raison": "non vérifiable dans la session (la suite entière ne s'y joue pas) : la porte de fin la joue ; tests ciblés verts (23), et seuls des fichiers Markdown et le contrat diffèrent de main"
+      }
     },
     {
       "n": 68,
@@ -613,7 +814,10 @@
       "ou": "Critères d'acceptation, 4",
       "citation": "aucun test retiré ni affaibli",
       "citation_verifiee": true,
-      "rendu": null
+      "rendu": {
+        "fait": true,
+        "preuve": "docs/maintenance/2027-01-technos.md:20"
+      }
     },
     {
       "n": 69,
@@ -622,7 +826,10 @@
       "ou": "Critères d'acceptation, 5",
       "citation": "Une montée de MapLibre, OpenLayers ou GeoServer : régressions et corrections notées au lot (D-1).",
       "citation_verifiee": true,
-      "rendu": null
+      "rendu": {
+        "fait": false,
+        "raison": "sans objet : MapLibre, OpenLayers et GeoServer sont absents du projet"
+      }
     },
     {
       "n": 70,
@@ -631,7 +838,10 @@
       "ou": "Tests rouges, montée complète",
       "citation": "verify --gate d33bc62 : rouge (1 étape sur 2)",
       "citation_verifiee": true,
-      "rendu": null
+      "rendu": {
+        "fait": false,
+        "raison": "la montée complète (d33bc62) n'est pas refaite dans ce lot : elle n'est pas dans la branche, donc son rouge non plus, mais rien ne la rend verte ; sa sortie (tmp/maintenance) est hors des pièces lisibles"
+      }
     },
     {
       "n": 71,
@@ -640,7 +850,10 @@
       "ou": "Tests rouges, failles seules",
       "citation": "verify --gate aecc393 : rouge (1 étape sur 2)",
       "citation_verifiee": true,
-      "rendu": null
+      "rendu": {
+        "fait": true,
+        "preuve": "tests/test_failles_l28.py:153"
+      }
     },
     {
       "n": 72,
@@ -649,7 +862,10 @@
       "ou": "DÉFAUT 1, scénario",
       "citation": "échoue sur `test_sonarjs_keeps_its_minimatch_major`",
       "citation_verifiee": true,
-      "rendu": null
+      "rendu": {
+        "fait": true,
+        "preuve": "tests/test_failles_l28.py:153"
+      }
     },
     {
       "n": 73,
@@ -658,7 +874,10 @@
       "ou": "DÉFAUT 1, scénario",
       "citation": "et `test_no_major_change_since_the_lock_before_the_lot`",
       "citation_verifiee": true,
-      "rendu": null
+      "rendu": {
+        "fait": true,
+        "preuve": "tests/test_failles_l28.py:169"
+      }
     },
     {
       "n": 74,
@@ -667,7 +886,10 @@
       "ou": "Second avis Codex, DÉFAUT 1, preuve",
       "citation": "`.venv/bin/python -B -m pytest -p no:cacheprovider -o addopts= -q --tb=short tests/test_failles_l28.py`",
       "citation_verifiee": true,
-      "rendu": null
+      "rendu": {
+        "fait": true,
+        "preuve": "docs/maintenance/2027-01-technos.md:18"
+      }
     },
     {
       "n": 75,
@@ -676,7 +898,10 @@
       "ou": "DÉFAUT 1, scénario",
       "citation": "La note `docs/maintenance/2026-12-failles.md:40` devient fausse",
       "citation_verifiee": true,
-      "rendu": null
+      "rendu": {
+        "fait": true,
+        "preuve": "docs/maintenance/2026-12-failles.md:40"
+      }
     },
     {
       "n": 76,
@@ -685,7 +910,10 @@
       "ou": "Recommandation",
       "citation": "faire la majeure dans un lot à part, avec le test et la note",
       "citation_verifiee": true,
-      "rendu": null
+      "rendu": {
+        "fait": true,
+        "preuve": "docs/maintenance/2026-12-failles.md:72"
+      }
     },
     {
       "n": 77,
@@ -694,7 +922,10 @@
       "ou": "Recommandation",
       "citation": "ne pas fusionner `aecc393`",
       "citation_verifiee": true,
-      "rendu": null
+      "rendu": {
+        "fait": true,
+        "preuve": "frontend/package-lock.json"
+      }
     },
     {
       "n": 78,
@@ -703,7 +934,10 @@
       "ou": "Piège",
       "citation": "un `npm audit fix` « failles seules » monte `eslint-plugin-sonarjs` en 4.2.3 et passe `minimatch` de 10 à 11, ce que `tests/test_failles_l28.py` interdit",
       "citation_verifiee": true,
-      "rendu": null
+      "rendu": {
+        "fait": true,
+        "preuve": "tests/test_failles_l28.py:153"
+      }
     },
     {
       "n": 79,
@@ -712,7 +946,10 @@
       "ou": "diff frontend/package-lock.json",
       "citation": "+        \"minimatch\": \"^11.0.9\",",
       "citation_verifiee": true,
-      "rendu": null
+      "rendu": {
+        "fait": true,
+        "preuve": "frontend/package-lock.json"
+      }
     }
   ],
   "alertes": [

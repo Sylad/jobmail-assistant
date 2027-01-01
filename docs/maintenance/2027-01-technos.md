@@ -68,8 +68,9 @@ Alertes Dependabot : `gh` est absent de cette session, la liste ouverte n'a pas
 - Majeures avant/après, copies imbriquées supprimées comprises :
   `test_no_major_change_since_the_lock_before_the_lot` vert ; le verrou est
   identique à celui de main (`git diff main -- frontend/package-lock.json` vide).
-- `npm ci --ignore-scripts` sur une copie du verrou, sans `--force` ni
-  `--legacy-peer-deps` : code 0.
+- `npm ci` (sans option, scripts compris, comme la porte) sur une copie du
+  verrou hors du dépôt, sans `--force` ni `--legacy-peer-deps` : code 0, verrou
+  inchangé.
 - Prochaine montée simulée en mémoire sur le vrai verrou, avec les gardes de
   `tests/test_failles_l28.py` (`_fixed`, `_major_changes`) : un correctif
   (minimatch 11.0.33, cross-spawn 7.1.3) laisse tout vert ; une version
