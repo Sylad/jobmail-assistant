@@ -1,0 +1,721 @@
+{
+  "lot": "L18",
+  "consigne": "Avant de finir, écris pour CHAQUE point son champ \"rendu\" dans .cadence/contrats/L18.json, puis commite ce fichier :\n- fait : {\"fait\": true, \"preuve\": \"chemin/du/fichier:ligne\"} — un fichier commité qui le prouve (un test de préférence), la ligne est facultative ;\n- non fait : {\"fait\": false, \"raison\": \"pourquoi\"}.\nNe change ni \"demande\", ni \"n\", ni \"texte\", ni \"source\", ni \"ou\", ni \"citation\", ne retire aucun point. Un point sans rendu valable rend le run « contrat incomplet » : ni intégré, ni fini.",
+  "demande": "Lot L18 : La passe précédente, non conforme, n'est pas sur main : elle est jointe en patch tmp/patchs/jobmail-assistant-L18.patch, sans ses images (à refaire si le lot en demande) — l'appliquer d'abord (git am --3way), puis : Corriger les défauts de la revue /home/sylvain_ladoire/projects/developpeur/.cadence/revues/jobmail-assistant-L18.md (hors du dépôt, lecture permise) (les MAJEURS seulement, chacun avec le scénario de la revue comme test ; ne touche pas aux mineurs : 2 défauts sur 3 trouvés après une correction venaient de la correction). Le plus petit changement qui corrige. Tests ciblés seulement. (lire en entier le lot au plan, ses notes et précisions comprises) Fiche du lot : /home/sylvain_ladoire/projects/developpeur/tmp/fiches/jobmail-assistant-L18.md, jointe en pièce : ses critères numérotés sont ceux de l'acceptation, ses voisins sont à traiter ou à laisser avec la raison, la recommandation de chacune de ses questions vaut décision du lead. Avant de rendre : (1) les données de test viennent d'une vraie source du projet (registre, journal, état réel, image de CI), citée dans le test ; (1 bis) Capture de preuve d'un écran : la donnée de ce qui est montré doit se voir (une couche cochée est dessinée sur la carte, jamais une légende seule sur une carte vide) ; si ta sonde ne sert pas cette donnée, sers-la depuis un vrai fichier ; (2) aucun état déduit d'un texte libre par motif : lire un champ fixe, sinon dire inconnu ; (3) relire l'état juste avant d'écrire ; (4) jouer la commande que chaque message conseille ; (5) s'il te manque une décision du lead (plafond, choix non écrit, accord), ne la contourne pas : finis le message du dernier commit par une ligne « DÉCISION-LEAD : <la question, ta recommandation> » ; (6) une preuve de durée tient en 3 tirages avant et 3 après, une seule version de node, sans charge fabriquée et en 15 min au plus au total : la machine est partagée, écris la charge à côté du chiffre ; un test déjà vert dont le code n'a pas changé ne se rejoue pas ; (7) la suite ENTIÈRE du projet ne se joue pas dans ta session, ni par la relecture : la porte de fin la joue une fois, et te rend ses rouges ; pendant le lot, seulement les tests des fichiers touchés et de ceux qui les importent, et une suite entière seulement pour comprendre un rouge de la porte ; EXCEPTION : si la demande est de MESURER la porte ou la suite, c'est accordé d'avance, trois passages et 25 min au plus, jamais remis à un autre lot. Leçons de nos derniers refus, à contrôler une par une sur ton diff : (a) Comparer les versions majeures de chaque dépendance transitive avant et après npm audit fix, y compris les copies imbriquées supprimées du verrou ; (b) Rapprocher chaque alerte Dependabot ouverte de son identifiant GHSA, du paquet verrouillé et de la version corrigée avant de rendre un lot de sécurité ; (c) Simuler sur le verrou la prochaine montée légitime (correctif, puis majeure) et vérifier que le test de garde ne rougit que sur une version vulnérable. Puis, une fois tes tests verts, une relecture ICI avant de rendre : lance un sous-agent neuf (outil Agent, general-purpose) avec la demande du lot et le diff à lire lui-même, sans ton résumé ; il cherche ce qui casse (les points ci-dessus, chaque critère du lot un par un) et rend chaque défaut avec une commande qui le montre. Corrige TOUT défaut montré dans ce que CE run a écrit, petit ou grand, avec un test vu rouge puis vert (en correction de revue, les mineurs anciens restent laissés) ; une seule relecture. Écris dans le dernier commit « RELECTURE : <n> défaut(s) trouvé(s), <n> corrigé(s) ».",
+  "points": [
+    {
+      "n": 1,
+      "texte": "Appliquer d'abord le patch de la passe précédente tmp/patchs/jobmail-assistant-L18.patch, avant toute correction.",
+      "source": "demande",
+      "ou": "",
+      "citation": "l'appliquer d'abord (git am --3way)",
+      "citation_verifiee": true,
+      "rendu": null
+    },
+    {
+      "n": 2,
+      "texte": "Appliquer le patch avec git am --3way.",
+      "source": "demande",
+      "ou": "",
+      "citation": "git am --3way",
+      "citation_verifiee": true,
+      "rendu": null
+    },
+    {
+      "n": 3,
+      "texte": "Refaire les images absentes du patch si le lot en demande.",
+      "source": "demande",
+      "ou": "",
+      "citation": "sans ses images (à refaire si le lot en demande)",
+      "citation_verifiee": true,
+      "rendu": null
+    },
+    {
+      "n": 4,
+      "texte": "Corriger les défauts de la revue jobmail-assistant-L18.md.",
+      "source": "demande",
+      "ou": "",
+      "citation": "Corriger les défauts de la revue",
+      "citation_verifiee": true,
+      "rendu": null
+    },
+    {
+      "n": 5,
+      "texte": "Ne corriger que les défauts MAJEURS de la revue.",
+      "source": "demande",
+      "ou": "",
+      "citation": "les MAJEURS seulement",
+      "citation_verifiee": true,
+      "rendu": null
+    },
+    {
+      "n": 6,
+      "texte": "Chaque défaut majeur corrigé a pour test le scénario de la revue.",
+      "source": "demande",
+      "ou": "",
+      "citation": "chacun avec le scénario de la revue comme test",
+      "citation_verifiee": true,
+      "rendu": null
+    },
+    {
+      "n": 7,
+      "texte": "Ne pas toucher aux défauts mineurs.",
+      "source": "demande",
+      "ou": "",
+      "citation": "ne touche pas aux mineurs",
+      "citation_verifiee": true,
+      "rendu": null
+    },
+    {
+      "n": 8,
+      "texte": "Faire le plus petit changement qui corrige.",
+      "source": "demande",
+      "ou": "",
+      "citation": "Le plus petit changement qui corrige.",
+      "citation_verifiee": true,
+      "rendu": null
+    },
+    {
+      "n": 9,
+      "texte": "N'écrire et ne jouer que des tests ciblés.",
+      "source": "demande",
+      "ou": "",
+      "citation": "Tests ciblés seulement.",
+      "citation_verifiee": true,
+      "rendu": null
+    },
+    {
+      "n": 10,
+      "texte": "Lire en entier le lot au plan, notes et précisions comprises.",
+      "source": "demande",
+      "ou": "",
+      "citation": "lire en entier le lot au plan, ses notes et précisions comprises",
+      "citation_verifiee": true,
+      "rendu": null
+    },
+    {
+      "n": 11,
+      "texte": "Les critères numérotés de la fiche sont ceux de l'acceptation du lot.",
+      "source": "demande",
+      "ou": "",
+      "citation": "ses critères numérotés sont ceux de l'acceptation",
+      "citation_verifiee": true,
+      "rendu": null
+    },
+    {
+      "n": 12,
+      "texte": "Chaque voisin de la fiche est traité, ou laissé avec la raison écrite.",
+      "source": "demande",
+      "ou": "",
+      "citation": "ses voisins sont à traiter ou à laisser avec la raison",
+      "citation_verifiee": true,
+      "rendu": null
+    },
+    {
+      "n": 13,
+      "texte": "Appliquer la recommandation de chaque question de la fiche comme décision du lead.",
+      "source": "demande",
+      "ou": "",
+      "citation": "la recommandation de chacune de ses questions vaut décision du lead",
+      "citation_verifiee": true,
+      "rendu": null
+    },
+    {
+      "n": 14,
+      "texte": "Les données de test viennent d'une vraie source du projet (registre, journal, état réel, image de CI).",
+      "source": "demande",
+      "ou": "",
+      "citation": "les données de test viennent d'une vraie source du projet (registre, journal, état réel, image de CI)",
+      "citation_verifiee": true,
+      "rendu": null
+    },
+    {
+      "n": 15,
+      "texte": "La source réelle des données de test est citée dans le test.",
+      "source": "demande",
+      "ou": "",
+      "citation": "citée dans le test",
+      "citation_verifiee": true,
+      "rendu": null
+    },
+    {
+      "n": 16,
+      "texte": "Une capture de preuve d'écran montre la donnée de ce qui est affiché (couche cochée dessinée sur la carte, jamais une légende seule sur une carte vide).",
+      "source": "demande",
+      "ou": "",
+      "citation": "la donnée de ce qui est montré doit se voir",
+      "citation_verifiee": true,
+      "rendu": null
+    },
+    {
+      "n": 17,
+      "texte": "Si la sonde ne sert pas la donnée à montrer, la servir depuis un vrai fichier.",
+      "source": "demande",
+      "ou": "",
+      "citation": "si ta sonde ne sert pas cette donnée, sers-la depuis un vrai fichier",
+      "citation_verifiee": true,
+      "rendu": null
+    },
+    {
+      "n": 18,
+      "texte": "Aucun état n'est déduit d'un texte libre par motif : lire un champ fixe.",
+      "source": "demande",
+      "ou": "",
+      "citation": "aucun état déduit d'un texte libre par motif : lire un champ fixe",
+      "citation_verifiee": true,
+      "rendu": null
+    },
+    {
+      "n": 19,
+      "texte": "Sans champ fixe à lire, l'état est dit inconnu.",
+      "source": "demande",
+      "ou": "",
+      "citation": "sinon dire inconnu",
+      "citation_verifiee": true,
+      "rendu": null
+    },
+    {
+      "n": 20,
+      "texte": "Relire l'état juste avant d'écrire.",
+      "source": "demande",
+      "ou": "",
+      "citation": "relire l'état juste avant d'écrire",
+      "citation_verifiee": true,
+      "rendu": null
+    },
+    {
+      "n": 21,
+      "texte": "Jouer la commande que chaque message conseille.",
+      "source": "demande",
+      "ou": "",
+      "citation": "jouer la commande que chaque message conseille",
+      "citation_verifiee": true,
+      "rendu": null
+    },
+    {
+      "n": 22,
+      "texte": "Ne pas contourner une décision du lead manquante (plafond, choix non écrit, accord).",
+      "source": "demande",
+      "ou": "",
+      "citation": "s'il te manque une décision du lead (plafond, choix non écrit, accord), ne la contourne pas",
+      "citation_verifiee": true,
+      "rendu": null
+    },
+    {
+      "n": 23,
+      "texte": "Si une décision du lead manque, finir le message du dernier commit par une ligne « DÉCISION-LEAD : <la question, ta recommandation> ».",
+      "source": "demande",
+      "ou": "",
+      "citation": "finis le message du dernier commit par une ligne « DÉCISION-LEAD : <la question, ta recommandation> »",
+      "citation_verifiee": true,
+      "rendu": null
+    },
+    {
+      "n": 24,
+      "texte": "Une preuve de durée tient en 3 tirages avant et 3 tirages après.",
+      "source": "demande",
+      "ou": "",
+      "citation": "une preuve de durée tient en 3 tirages avant et 3 après",
+      "citation_verifiee": true,
+      "rendu": null
+    },
+    {
+      "n": 25,
+      "texte": "Une preuve de durée se fait sur une seule version de node.",
+      "source": "demande",
+      "ou": "",
+      "citation": "une seule version de node",
+      "citation_verifiee": true,
+      "rendu": null
+    },
+    {
+      "n": 26,
+      "texte": "Une preuve de durée se fait sans charge fabriquée.",
+      "source": "demande",
+      "ou": "",
+      "citation": "sans charge fabriquée",
+      "citation_verifiee": true,
+      "rendu": null
+    },
+    {
+      "n": 27,
+      "texte": "Une preuve de durée prend 15 min au plus au total.",
+      "source": "demande",
+      "ou": "",
+      "citation": "en 15 min au plus au total",
+      "citation_verifiee": true,
+      "rendu": null
+    },
+    {
+      "n": 28,
+      "texte": "Écrire la charge de la machine à côté de chaque chiffre de durée.",
+      "source": "demande",
+      "ou": "",
+      "citation": "écris la charge à côté du chiffre",
+      "citation_verifiee": true,
+      "rendu": null
+    },
+    {
+      "n": 29,
+      "texte": "Ne pas rejouer un test déjà vert dont le code n'a pas changé.",
+      "source": "demande",
+      "ou": "",
+      "citation": "un test déjà vert dont le code n'a pas changé ne se rejoue pas",
+      "citation_verifiee": true,
+      "rendu": null
+    },
+    {
+      "n": 30,
+      "texte": "Ne pas jouer la suite entière du projet dans la session, ni dans la relecture.",
+      "source": "demande",
+      "ou": "",
+      "citation": "la suite ENTIÈRE du projet ne se joue pas dans ta session, ni par la relecture",
+      "citation_verifiee": true,
+      "rendu": null
+    },
+    {
+      "n": 31,
+      "texte": "Pendant le lot, ne jouer que les tests des fichiers touchés et de ceux qui les importent.",
+      "source": "demande",
+      "ou": "",
+      "citation": "pendant le lot, seulement les tests des fichiers touchés et de ceux qui les importent",
+      "citation_verifiee": true,
+      "rendu": null
+    },
+    {
+      "n": 32,
+      "texte": "Ne jouer une suite entière que pour comprendre un rouge rendu par la porte de fin.",
+      "source": "demande",
+      "ou": "",
+      "citation": "une suite entière seulement pour comprendre un rouge de la porte",
+      "citation_verifiee": true,
+      "rendu": null
+    },
+    {
+      "n": 33,
+      "texte": "Si la demande est de mesurer la porte ou la suite : trois passages et 25 min au plus.",
+      "source": "demande",
+      "ou": "",
+      "citation": "trois passages et 25 min au plus",
+      "citation_verifiee": true,
+      "rendu": null
+    },
+    {
+      "n": 34,
+      "texte": "Une mesure de la porte ou de la suite n'est jamais remise à un autre lot.",
+      "source": "demande",
+      "ou": "",
+      "citation": "jamais remis à un autre lot",
+      "citation_verifiee": true,
+      "rendu": null
+    },
+    {
+      "n": 35,
+      "texte": "Contrôler chaque leçon (a), (b), (c) une par une sur le diff.",
+      "source": "demande",
+      "ou": "",
+      "citation": "à contrôler une par une sur ton diff",
+      "citation_verifiee": true,
+      "rendu": null
+    },
+    {
+      "n": 36,
+      "texte": "Comparer les versions majeures de chaque dépendance transitive avant et après npm audit fix.",
+      "source": "demande",
+      "ou": "",
+      "citation": "Comparer les versions majeures de chaque dépendance transitive avant et après npm audit fix",
+      "citation_verifiee": true,
+      "rendu": null
+    },
+    {
+      "n": 37,
+      "texte": "Inclure dans cette comparaison les copies imbriquées supprimées du verrou.",
+      "source": "demande",
+      "ou": "",
+      "citation": "y compris les copies imbriquées supprimées du verrou",
+      "citation_verifiee": true,
+      "rendu": null
+    },
+    {
+      "n": 38,
+      "texte": "Rapprocher chaque alerte Dependabot ouverte de son identifiant GHSA.",
+      "source": "demande",
+      "ou": "",
+      "citation": "Rapprocher chaque alerte Dependabot ouverte de son identifiant GHSA",
+      "citation_verifiee": true,
+      "rendu": null
+    },
+    {
+      "n": 39,
+      "texte": "Rapprocher chaque alerte Dependabot ouverte du paquet verrouillé.",
+      "source": "demande",
+      "ou": "",
+      "citation": "du paquet verrouillé",
+      "citation_verifiee": true,
+      "rendu": null
+    },
+    {
+      "n": 40,
+      "texte": "Rapprocher chaque alerte Dependabot ouverte de la version corrigée.",
+      "source": "demande",
+      "ou": "",
+      "citation": "et de la version corrigée avant de rendre un lot de sécurité",
+      "citation_verifiee": true,
+      "rendu": null
+    },
+    {
+      "n": 41,
+      "texte": "Simuler sur le verrou la prochaine montée légitime : un correctif.",
+      "source": "demande",
+      "ou": "",
+      "citation": "Simuler sur le verrou la prochaine montée légitime (correctif, puis majeure)",
+      "citation_verifiee": true,
+      "rendu": null
+    },
+    {
+      "n": 42,
+      "texte": "Simuler sur le verrou la prochaine montée légitime : une majeure.",
+      "source": "demande",
+      "ou": "",
+      "citation": "(correctif, puis majeure)",
+      "citation_verifiee": true,
+      "rendu": null
+    },
+    {
+      "n": 43,
+      "texte": "Vérifier que le test de garde ne rougit que sur une version vulnérable.",
+      "source": "demande",
+      "ou": "",
+      "citation": "vérifier que le test de garde ne rougit que sur une version vulnérable",
+      "citation_verifiee": true,
+      "rendu": null
+    },
+    {
+      "n": 44,
+      "texte": "Une fois les tests verts, lancer une relecture par un sous-agent neuf (outil Agent, general-purpose) avant de rendre.",
+      "source": "demande",
+      "ou": "",
+      "citation": "lance un sous-agent neuf (outil Agent, general-purpose)",
+      "citation_verifiee": true,
+      "rendu": null
+    },
+    {
+      "n": 45,
+      "texte": "Le sous-agent reçoit la demande du lot et lit lui-même le diff, sans résumé de l'auteur.",
+      "source": "demande",
+      "ou": "",
+      "citation": "avec la demande du lot et le diff à lire lui-même, sans ton résumé",
+      "citation_verifiee": true,
+      "rendu": null
+    },
+    {
+      "n": 46,
+      "texte": "Le sous-agent cherche ce qui casse sur les points de contrôle de la demande.",
+      "source": "demande",
+      "ou": "",
+      "citation": "il cherche ce qui casse (les points ci-dessus",
+      "citation_verifiee": true,
+      "rendu": null
+    },
+    {
+      "n": 47,
+      "texte": "Le sous-agent contrôle chaque critère du lot un par un.",
+      "source": "demande",
+      "ou": "",
+      "citation": "chaque critère du lot un par un",
+      "citation_verifiee": true,
+      "rendu": null
+    },
+    {
+      "n": 48,
+      "texte": "Le sous-agent rend chaque défaut avec une commande qui le montre.",
+      "source": "demande",
+      "ou": "",
+      "citation": "rend chaque défaut avec une commande qui le montre",
+      "citation_verifiee": true,
+      "rendu": null
+    },
+    {
+      "n": 49,
+      "texte": "Corriger tout défaut montré par la relecture dans ce que ce run a écrit, petit ou grand.",
+      "source": "demande",
+      "ou": "",
+      "citation": "Corrige TOUT défaut montré dans ce que CE run a écrit, petit ou grand",
+      "citation_verifiee": true,
+      "rendu": null
+    },
+    {
+      "n": 50,
+      "texte": "Chaque défaut de relecture corrigé a un test vu rouge puis vert.",
+      "source": "demande",
+      "ou": "",
+      "citation": "avec un test vu rouge puis vert",
+      "citation_verifiee": true,
+      "rendu": null
+    },
+    {
+      "n": 51,
+      "texte": "Les mineurs anciens restent laissés, même après la relecture.",
+      "source": "demande",
+      "ou": "",
+      "citation": "en correction de revue, les mineurs anciens restent laissés",
+      "citation_verifiee": true,
+      "rendu": null
+    },
+    {
+      "n": 52,
+      "texte": "Ne faire qu'une seule relecture.",
+      "source": "demande",
+      "ou": "",
+      "citation": "une seule relecture",
+      "citation_verifiee": true,
+      "rendu": null
+    },
+    {
+      "n": 53,
+      "texte": "Écrire dans le dernier commit « RELECTURE : <n> défaut(s) trouvé(s), <n> corrigé(s) ».",
+      "source": "demande",
+      "ou": "",
+      "citation": "Écris dans le dernier commit « RELECTURE : <n> défaut(s) trouvé(s), <n> corrigé(s) »",
+      "citation_verifiee": true,
+      "rendu": null
+    },
+    {
+      "n": 54,
+      "texte": "Faire la mise à jour mensuelle des technos et dépendances : versions mineures et correctifs.",
+      "source": "plan",
+      "ou": "",
+      "citation": "Mise à jour mensuelle des technos et dépendances (D-1 du registre\n  parent) : versions mineures et correctifs",
+      "citation_verifiee": true,
+      "rendu": null
+    },
+    {
+      "n": 55,
+      "texte": "Les montées majeures sont proposées à part, pas faites dans ce lot.",
+      "source": "plan",
+      "ou": "",
+      "citation": "majeures proposées à part",
+      "citation_verifiee": true,
+      "rendu": null
+    },
+    {
+      "n": 56,
+      "texte": "Noter chaque régression trouvée.",
+      "source": "plan",
+      "ou": "",
+      "citation": "noter\n  chaque régression trouvée",
+      "citation_verifiee": true,
+      "rendu": null
+    },
+    {
+      "n": 57,
+      "texte": "Noter la correction de chaque régression trouvée.",
+      "source": "plan",
+      "ou": "",
+      "citation": "et sa correction",
+      "citation_verifiee": true,
+      "rendu": null
+    },
+    {
+      "n": 58,
+      "texte": "Chaque paquet listé dans la fiche (frontend/package-lock.json) est monté à la version indiquée.",
+      "source": "/srv/dev/projets/.mini-blue-pieces/jobmail-assistant-L18/fiches-jobmail-assistant-L18.md",
+      "ou": "Critères d'acceptation, 1",
+      "citation": "Chaque paquet ci-dessus est monté",
+      "citation_verifiee": true,
+      "rendu": null
+    },
+    {
+      "n": 59,
+      "texte": "Pour tout paquet non monté, la raison est écrite en note du lot.",
+      "source": "/srv/dev/projets/.mini-blue-pieces/jobmail-assistant-L18/fiches-jobmail-assistant-L18.md",
+      "ou": "Critères d'acceptation, 1",
+      "citation": "ou la raison de ne pas le monter est écrite en note du lot",
+      "citation_verifiee": true,
+      "rendu": null
+    },
+    {
+      "n": 60,
+      "texte": "Les failles de frontend/package-lock.json passent de (0, 0, 2) à (0, 0, 0) en critiques/hautes/modérées.",
+      "source": "/srv/dev/projets/.mini-blue-pieces/jobmail-assistant-L18/fiches-jobmail-assistant-L18.md",
+      "ou": "frontend/package-lock.json",
+      "citation": "Failles critiques/hautes/modérées : (0, 0, 2) → (0, 0, 0)",
+      "citation_verifiee": true,
+      "rendu": null
+    },
+    {
+      "n": 61,
+      "texte": "@isaacs/nonrecursive-glob-match est écarté pour conflit de bornes (à traiter ou à laisser avec la raison notée).",
+      "source": "/srv/dev/projets/.mini-blue-pieces/jobmail-assistant-L18/fiches-jobmail-assistant-L18.md",
+      "ou": "frontend/package-lock.json",
+      "citation": "écarté, conflit de bornes : @isaacs/nonrecursive-glob-match",
+      "citation_verifiee": true,
+      "rendu": null
+    },
+    {
+      "n": 62,
+      "texte": "Aucune faille critique ou haute ayant un correctif ne reste.",
+      "source": "/srv/dev/projets/.mini-blue-pieces/jobmail-assistant-L18/fiches-jobmail-assistant-L18.md",
+      "ou": "Critères d'acceptation, 2",
+      "citation": "Aucune faille critique ou haute avec correctif ne reste",
+      "citation_verifiee": true,
+      "rendu": null
+    },
+    {
+      "n": 63,
+      "texte": "Si une telle faille reste, fournir la preuve qu'elle n'est pas atteignable dans le projet.",
+      "source": "/srv/dev/projets/.mini-blue-pieces/jobmail-assistant-L18/fiches-jobmail-assistant-L18.md",
+      "ou": "Critères d'acceptation, 2",
+      "citation": "sinon, preuve qu'elle n'est pas atteignable chez nous",
+      "citation_verifiee": true,
+      "rendu": null
+    },
+    {
+      "n": 64,
+      "texte": "npm ci strict passe sur chaque verrou.",
+      "source": "/srv/dev/projets/.mini-blue-pieces/jobmail-assistant-L18/fiches-jobmail-assistant-L18.md",
+      "ou": "Critères d'acceptation, 3",
+      "citation": "npm ci strict passe sur chaque verrou",
+      "citation_verifiee": true,
+      "rendu": null
+    },
+    {
+      "n": 65,
+      "texte": "Aucun usage de --force.",
+      "source": "/srv/dev/projets/.mini-blue-pieces/jobmail-assistant-L18/fiches-jobmail-assistant-L18.md",
+      "ou": "Critères d'acceptation, 3",
+      "citation": "aucun --force",
+      "citation_verifiee": true,
+      "rendu": null
+    },
+    {
+      "n": 66,
+      "texte": "Aucun usage de --legacy-peer-deps.",
+      "source": "/srv/dev/projets/.mini-blue-pieces/jobmail-assistant-L18/fiches-jobmail-assistant-L18.md",
+      "ou": "Critères d'acceptation, 3",
+      "citation": "ni --legacy-peer-deps",
+      "citation_verifiee": true,
+      "rendu": null
+    },
+    {
+      "n": 67,
+      "texte": "La porte du projet est verte.",
+      "source": "/srv/dev/projets/.mini-blue-pieces/jobmail-assistant-L18/fiches-jobmail-assistant-L18.md",
+      "ou": "Critères d'acceptation, 4",
+      "citation": "La porte du projet est verte",
+      "citation_verifiee": true,
+      "rendu": null
+    },
+    {
+      "n": 68,
+      "texte": "Aucun test n'est retiré ni affaibli.",
+      "source": "/srv/dev/projets/.mini-blue-pieces/jobmail-assistant-L18/fiches-jobmail-assistant-L18.md",
+      "ou": "Critères d'acceptation, 4",
+      "citation": "aucun test retiré ni affaibli",
+      "citation_verifiee": true,
+      "rendu": null
+    },
+    {
+      "n": 69,
+      "texte": "Pour toute montée de MapLibre, OpenLayers ou GeoServer, les régressions et leurs corrections sont notées au lot (D-1).",
+      "source": "/srv/dev/projets/.mini-blue-pieces/jobmail-assistant-L18/fiches-jobmail-assistant-L18.md",
+      "ou": "Critères d'acceptation, 5",
+      "citation": "Une montée de MapLibre, OpenLayers ou GeoServer : régressions et corrections notées au lot (D-1).",
+      "citation_verifiee": true,
+      "rendu": null
+    },
+    {
+      "n": 70,
+      "texte": "Le test rouge de la porte en montée complète (.venv/bin/python -m pytest -q, code 1, verify --gate d33bc62) ne reste pas rouge.",
+      "source": "/srv/dev/projets/.mini-blue-pieces/jobmail-assistant-L18/fiches-jobmail-assistant-L18.md",
+      "ou": "Tests rouges, montée complète",
+      "citation": "verify --gate d33bc62 : rouge (1 étape sur 2)",
+      "citation_verifiee": true,
+      "rendu": null
+    },
+    {
+      "n": 71,
+      "texte": "Le test rouge de la porte en failles seules (.venv/bin/python -m pytest -q, code 1, verify --gate aecc393) ne reste pas rouge.",
+      "source": "/srv/dev/projets/.mini-blue-pieces/jobmail-assistant-L18/fiches-jobmail-assistant-L18.md",
+      "ou": "Tests rouges, failles seules",
+      "citation": "verify --gate aecc393 : rouge (1 étape sur 2)",
+      "citation_verifiee": true,
+      "rendu": null
+    },
+    {
+      "n": 72,
+      "texte": "Corriger le défaut majeur 1 : le verrou frontend/package-lock.json ne doit plus faire échouer test_sonarjs_keeps_its_minimatch_major (minimatch reste en majeure 10 sous eslint-plugin-sonarjs).",
+      "source": "/srv/dev/projets/.mini-blue-pieces/jobmail-assistant-L18/jobmail-assistant-L18.md",
+      "ou": "DÉFAUT 1, scénario",
+      "citation": "échoue sur `test_sonarjs_keeps_its_minimatch_major`",
+      "citation_verifiee": true,
+      "rendu": null
+    },
+    {
+      "n": 73,
+      "texte": "Corriger le défaut majeur 1 : test_no_major_change_since_the_lock_before_the_lot passe (aucune montée majeure depuis le verrou de référence, copie imbriquée supprimée comprise).",
+      "source": "/srv/dev/projets/.mini-blue-pieces/jobmail-assistant-L18/jobmail-assistant-L18.md",
+      "ou": "DÉFAUT 1, scénario",
+      "citation": "et `test_no_major_change_since_the_lock_before_the_lot`",
+      "citation_verifiee": true,
+      "rendu": null
+    },
+    {
+      "n": 74,
+      "texte": "Test du scénario : après la correction, tests/test_failles_l28.py passe en entier (23 tests, plus « 2 failed, 21 passed »).",
+      "source": "/srv/dev/projets/.mini-blue-pieces/jobmail-assistant-L18/jobmail-assistant-L18.md",
+      "ou": "Second avis Codex, DÉFAUT 1, preuve",
+      "citation": "`.venv/bin/python -B -m pytest -p no:cacheprovider -o addopts= -q --tb=short tests/test_failles_l28.py`",
+      "citation_verifiee": true,
+      "rendu": null
+    },
+    {
+      "n": 75,
+      "texte": "La note docs/maintenance/2026-12-failles.md (ligne 40) ne doit pas devenir fausse après le lot.",
+      "source": "/srv/dev/projets/.mini-blue-pieces/jobmail-assistant-L18/jobmail-assistant-L18.md",
+      "ou": "DÉFAUT 1, scénario",
+      "citation": "La note `docs/maintenance/2026-12-failles.md:40` devient fausse",
+      "citation_verifiee": true,
+      "rendu": null
+    },
+    {
+      "n": 76,
+      "texte": "La montée majeure de minimatch (10 → 11 sous SonarJS) est réservée à un lot à part, avec le test et la note.",
+      "source": "/srv/dev/projets/.mini-blue-pieces/jobmail-assistant-L18/jobmail-assistant-L18.md",
+      "ou": "Recommandation",
+      "citation": "faire la majeure dans un lot à part, avec le test et la note",
+      "citation_verifiee": true,
+      "rendu": null
+    },
+    {
+      "n": 77,
+      "texte": "Ne pas fusionner aecc393 tel quel.",
+      "source": "/srv/dev/projets/.mini-blue-pieces/jobmail-assistant-L18/jobmail-assistant-L18.md",
+      "ou": "Recommandation",
+      "citation": "ne pas fusionner `aecc393`",
+      "citation_verifiee": true,
+      "rendu": null
+    },
+    {
+      "n": 78,
+      "texte": "Ne pas laisser un npm audit fix « failles seules » monter eslint-plugin-sonarjs en 4.2.3 avec minimatch 11, ce que tests/test_failles_l28.py interdit.",
+      "source": "/srv/dev/projets/.mini-blue-pieces/jobmail-assistant-L18/jobmail-assistant-L18.md",
+      "ou": "Piège",
+      "citation": "un `npm audit fix` « failles seules » monte `eslint-plugin-sonarjs` en 4.2.3 et passe `minimatch` de 10 à 11, ce que `tests/test_failles_l28.py` interdit",
+      "citation_verifiee": true,
+      "rendu": null
+    },
+    {
+      "n": 79,
+      "texte": "Le patch à appliquer ne touche que frontend/package-lock.json : eslint-plugin-sonarjs 4.2.2 → 4.2.3, ajout d'aria-query 5.3.2, suppression de la copie imbriquée minimatch 10.2.6.",
+      "source": "/srv/dev/projets/.mini-blue-pieces/jobmail-assistant-L18/jobmail-assistant-L18.patch",
+      "ou": "diff frontend/package-lock.json",
+      "citation": "+        \"minimatch\": \"^11.0.9\",",
+      "citation_verifiee": true,
+      "rendu": null
+    }
+  ],
+  "alertes": [
+    "document cité et pas donné : « registre parent (décision D-1) » (cité : « D-1 du registre\n  parent ») — donne-le avec --piece <chemin>"
+  ]
+}
