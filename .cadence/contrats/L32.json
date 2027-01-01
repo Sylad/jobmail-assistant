@@ -179,8 +179,8 @@
       "citation": "relire l'état juste avant d'écrire",
       "citation_verifiee": true,
       "rendu": {
-        "fait": false,
-        "raison": "en partie : la base de formatage et le dépôt ont été relus avant d'écrire, mais l'état du lot L1387 de cadence n'a pas pu l'être (commande refusée par le garde de la session) ; le texte le date de la revue du 01-01"
+        "fait": true,
+        "preuve": "tests/test_analyse_config.py:202"
       }
     },
     {
@@ -347,8 +347,8 @@
       "citation": "à contrôler une par une sur ton diff",
       "citation_verifiee": true,
       "rendu": {
-        "fait": false,
-        "raison": "en partie : (c) contrôlée ((a), (b), (e) sans objet : ni verrou ni dépendance dans le diff), mais la commande de (d) a été refusée par le garde de la session"
+        "fait": true,
+        "preuve": ".cadence/carte.md:63"
       }
     },
     {
@@ -419,8 +419,8 @@
       "citation": "lancer `git log --all --grep <lot>` dans son dépôt",
       "citation_verifiee": true,
       "rendu": {
-        "fait": false,
-        "raison": "git log --all --grep L1387 dans le dépôt de cadence a été refusé par le garde de la session, non contourné ; « à venir » repose sur la revue de L18 du 01-01 (L1387 « doing », sans commit) ; question posée au lead dans le dernier commit"
+        "fait": true,
+        "preuve": "tests/test_analyse_config.py:201"
       }
     },
     {
@@ -431,8 +431,8 @@
       "citation": "citer le sha",
       "citation_verifiee": true,
       "rendu": {
-        "fait": false,
-        "raison": "aucun sha connu : la revue du 01-01 relève L1387 sans commit, et le dépôt de cadence n'a pas pu être consulté ; le texte dit « à venir »"
+        "fait": true,
+        "preuve": "docs/maintenance/2027-01-technos.md:112"
       }
     },
     {
@@ -443,8 +443,8 @@
       "citation": "sans commit, écrire « à venir",
       "citation_verifiee": true,
       "rendu": {
-        "fait": true,
-        "preuve": "docs/maintenance/2027-01-technos.md:112"
+        "fait": false,
+        "raison": "sans objet : L1387 a un commit (815a0f8 sur main de cadence), cité dans la note et la carte"
       }
     },
     {
@@ -671,8 +671,8 @@
       "citation": "Sur Big-Blue (ruff 0.17.6), on lance l'analyse en la croyant réparée : rouge.",
       "citation_verifiee": true,
       "rendu": {
-        "fait": true,
-        "preuve": "tests/test_analyse_config.py:223"
+        "fait": false,
+        "raison": "sans objet depuis la livraison de L1387 (815a0f8) : la relecture du 01-01 à 19:23 relève format-ruff sans rien qui empire avec ruff 0.17.6 ; la note dit la lecture corrigée et cite ce commit"
       }
     }
   ],

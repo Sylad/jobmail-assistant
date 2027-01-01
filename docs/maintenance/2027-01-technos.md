@@ -108,12 +108,10 @@ Alertes Dependabot : `gh` est absent de cette session, la liste ouverte n'a pas
 ## Décisions du lead et porte rejouée (01-01, après la question)
 
 - Contrôle de format : le `ruff` du PATH de la machine de la porte est ramené à
-  0.15.14 ; la lecture de la sortie de ruff 0.17 est à corriger dans cadence
-  (L1387, à venir : sans commit à la revue du 01-01). D'ici là, sur Big-Blue
-  (ruff 0.17.6), `cadence analyse --contre main` sort en code 2. Rien n'est
-  reformaté dans ce dépôt ; la base `.cadence/analyse/format-ruff.json` est
-  versionnée par le dernier commit du lot (`deb8f87`, 55 fichiers gelés) : elle
-  est à garder.
+  0.15.14 ; la lecture de la sortie de ruff 0.17 est corrigée dans cadence
+  (L1387, commit `815a0f8`). Rien n'est reformaté dans ce dépôt ; la base
+  `.cadence/analyse/format-ruff.json` est versionnée par le dernier commit du
+  lot (`deb8f87`, 55 fichiers gelés) : elle est à garder.
 - Porte rejouée telle quelle, dépôt inchangé, charge de la machine 4,3 :
   `cadence analyse --contre main` code 0 (ruff 23 gelées, eslint 31, vue-tsc 0,
   format-ruff 55, rien n'empire) ; `.venv/bin/ruff check .` vert ;

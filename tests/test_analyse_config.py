@@ -197,13 +197,16 @@ def _baseline_is_told(passage: str, versioned: bool) -> bool:
     return ("la base .cadence/analyse/format-ruff.json est versionnée" in passage) == versioned
 
 
+# Le commit qui a livré L1387 sur la branche main du dépôt de cadence, que la CI ne clone pas. Relevé le 2027-01-01 :
+# git -C ../cadence log main --grep='fix(L1387)' --format=%H
+L1387_COMMIT = "815a0f88e2820834c3f3edbd687933ab7ea8ff67"
+
+
 def _ruff_017_is_told(passage: str) -> bool:
-    """Deux formes admises : à venir (et l'analyse rouge sur Big-Blue), ou corrigée avec le sha du commit."""
-    if "à corriger dans cadence (L1387, à venir" in passage:
-        return "corrigée" not in passage and "code 2" in passage and bool(re.search(r"Big-Blue \(ruff [\d.]+\)", passage))
-    delivered = re.search(r"corrigée dans cadence \(L1387, commit [0-9a-f]{7,40}\)", passage)
+    """L1387 est livré : le passage cite son commit et ne le dit plus à venir ni l'analyse en code 2."""
+    delivered = re.search(r"corrigée dans cadence \(L1387, commit ([0-9a-f]{7,40})\)", passage)
     stale = ("à corriger", "à venir", "sans commit", "code 2")
-    return bool(delivered) and not any(words in passage for words in stale)
+    return bool(delivered) and L1387_COMMIT.startswith(delivered[1]) and not any(words in passage for words in stale)
 
 
 @pytest.mark.parametrize("path", FORMAT_DOCS)
@@ -220,24 +223,32 @@ def test_docs_tell_whether_the_format_baseline_is_versioned(path):
 
 
 @pytest.mark.parametrize("path", FORMAT_DOCS)
-def test_docs_give_the_commit_of_the_ruff_017_fix_or_say_it_is_to_come(path):
+def test_docs_give_the_commit_of_the_delivered_ruff_017_fix(path):
     passage = _decisions(path)
     assert _ruff_017_is_told(passage), passage
+
+
+def test_carte_no_longer_waits_for_the_ruff_017_fix():
+    """La section L32 de la carte ne garde ni la consigne d'attente ni le relevé « non vérifié »."""
+    section = _flat((ROOT / ".cadence" / "carte.md").read_text(encoding="utf-8"))
+    section = section[section.index("## Note de janvier remise d'accord") :].split(" ## ")[0]
+    assert L1387_COMMIT[:7] in section, section
+    for stale in ("Quand le lot de cadence sera livré", "Non vérifié : git log", "« à venir » repose"):
+        assert stale not in section, stale
 
 
 @pytest.mark.parametrize(
     ("passage", "told"),
     [
-        ("à corriger dans cadence (L1387, à venir) ; code 2 sur Big-Blue (ruff 0.17.6)", True),
-        ("à corriger dans cadence (L1387, à venir) ; code 2 sur Big-Blue (ruff 0.17.8)", True),
-        ("à corriger dans cadence (L1387, à venir) ; code 0 sur Big-Blue (ruff 0.17.6)", False),
-        ("à corriger dans cadence (L1387, à venir) ; code 2", False),
-        ("à corriger dans cadence (L1387, à venir), corrigée ; code 2 sur Big-Blue (ruff 0.17.6)", False),
-        ("réparée dans cadence (L1387, à venir) ; code 2 sur Big-Blue (ruff 0.17.6)", False),
+        ("corrigée dans cadence (L1387, commit 815a0f8)", True),
+        (f"corrigée dans cadence (L1387, commit {L1387_COMMIT})", True),
+        ("à corriger dans cadence (L1387, à venir) ; code 2 sur Big-Blue (ruff 0.17.6)", False),
         ("corrigée dans cadence (son lot L1387)", False),
-        ("corrigée dans cadence (L1387, commit abc1234)", True),
-        ("corrigée dans cadence (L1387, commit abc1234) ; code 2 sur Big-Blue (ruff 0.17.6)", False),
-        ("à corriger dans cadence (L1387, commit abc1234 : sans commit à la revue du 01-01)", False),
+        ("corrigée dans cadence (L1387, commit abc1234)", False),
+        ("corrigée dans cadence (L1387, commit 815a0f8) ; code 2 sur Big-Blue (ruff 0.17.6)", False),
+        ("corrigée dans cadence (L1387, commit 815a0f8), à venir sur Big-Blue", False),
+        ("corrigée dans cadence (L1387, commit 815a0f8 : sans commit à la revue du 01-01)", False),
+        ("à corriger dans cadence ; corrigée dans cadence (L1387, commit 815a0f8)", False),
     ],
 )
 def test_ruff_017_wording_rule(passage, told):
