@@ -383,8 +383,8 @@
       "citation": "une suite entière seulement pour comprendre un rouge de la porte",
       "citation_verifiee": true,
       "rendu": {
-        "fait": false,
-        "raison": "sans objet dans la session : la porte de fin n'a rendu aucun rouge, aucune suite entière jouée"
+        "fait": true,
+        "preuve": "docs/maintenance/2027-01-technos.md:85"
       }
     },
     {
@@ -804,7 +804,7 @@
       "citation_verifiee": true,
       "rendu": {
         "fait": false,
-        "raison": "non vérifiable dans la session (la suite entière ne s'y joue pas) : la porte de fin la joue ; tests ciblés verts (23), et seuls des fichiers Markdown et le contrat diffèrent de main"
+        "raison": "la porte de fin est rouge sur son contrôle intégré format-ruff : ruff 0.17 ne liste plus ses fichiers en « Would reformat: », la porte n'en lit aucun (vert avec ruff 0.15.14, 55 gelées) ; le diff du lot ne touche aucun fichier Python ; le corriger dans le dépôt demanderait de reformater 55 fichiers, hors de la demande : décision demandée au lead (docs/maintenance/2027-01-technos.md, dernière section)"
       }
     },
     {

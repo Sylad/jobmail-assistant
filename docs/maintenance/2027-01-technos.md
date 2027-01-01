@@ -81,3 +81,25 @@ Alertes Dependabot : `gh` est absent de cette session, la liste ouverte n'a pas
 - MapLibre, OpenLayers, GeoServer : absents du projet, rien à noter.
 - Non joué dans la session : la suite entière, le build et ESLint (la porte de
   fin les joue ; aucun fichier de code ni de verrou ne diffère de main).
+
+## Porte de fin rouge : contrôle de format de ruff (trouvé le 01-01, non corrigé ici)
+
+- **Régression** : la porte joue un contrôle intégré `format-ruff`
+  (`ruff format --check --no-cache .`, le `ruff` du PATH, pas celui de
+  `.venv`) et rend « ruff format a échoué (code 1) sans lister de fichier ».
+  Cette passe ne touche aucun fichier Python ni réglage de ruff
+  (`git diff --name-only main HEAD` : trois fichiers Markdown et JSON) : le
+  rouge ne vient pas de son diff.
+- **Cause mesurée** : ruff 0.17 (0.17.5, 0.17.7 et 0.17.8 essayés) n'écrit
+  plus une ligne `Would reformat: <fichier>` par fichier, mais un diagnostic
+  `unformatted: File would be reformatted` suivi de `--> <fichier>` ; la porte
+  n'y lit aucun fichier. 55 fichiers du dépôt ne sont pas au format de ruff,
+  depuis avant ce lot. Avec ruff 0.15.14 en tête du PATH (venv d'essai hors du
+  dépôt), `cadence analyse --contre main` rend « format-ruff : rien n'empire
+  (55 violation(s), 55 gelée(s)) » et les trois autres outils inchangés.
+- **Correction** : aucune dans ce lot. Dans le dépôt, la seule voie serait de
+  reformater les 55 fichiers (`ruff format .`), un changement sans rapport avec
+  la correction de revue demandée ; le reste relève de l'outil (lecture de la
+  sortie de ruff 0.17 par la porte) ou du `ruff` installé sur l'hôte. Décision
+  demandée au lead. Aucune base `.cadence/analyse/format-ruff.json` n'est
+  versionnée ; celle que l'essai a écrite a été retirée (la base est au lead).
