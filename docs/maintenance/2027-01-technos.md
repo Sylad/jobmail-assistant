@@ -1,0 +1,82 @@
+# Mise à jour mensuelle des technos — passe du 31-12-2026, corrigée le 01-01-2027 (L18)
+
+Note du lot. Règle suivie : versions mineures et correctifs, majeures proposées
+à part. Résultat de cette passe : **aucun paquet monté**,
+`frontend/package-lock.json` est revenu à l'octet près à celui de main.
+
+## Régression trouvée et correction
+
+- **Régression** : la passe « failles seules » (`npm audit fix` dans
+  `frontend/`, commit `aecc393` rejoué ici par `git am --3way`) montait
+  eslint-plugin-sonarjs 4.2.2 → 4.2.3, qui demande minimatch `^11.0.9` : la
+  copie imbriquée 10.2.6 disparaissait et SonarJS recevait minimatch 11.0.31,
+  une montée majeure d'une dépendance transitive. Détection : revue du lot.
+  Vu rouge ici, patch appliqué :
+  `.venv/bin/python -B -m pytest -p no:cacheprovider -o addopts= -q tests/test_failles_l28.py`
+  → 2 échecs sur 23 (`test_sonarjs_keeps_its_minimatch_major`,
+  `test_no_major_change_since_the_lock_before_the_lot`).
+- **Correction** : verrou rétabli (SonarJS 4.2.2, copie imbriquée minimatch
+  10.2.6, aria-query retiré). Même commande : 23 réussis. La note
+  `2026-12-failles.md` reste vraie, sans changement. Aucun test ajouté, retiré
+  ni modifié : les deux tests ci-dessus sont le scénario de la revue.
+
+## Paquets de la fiche non montés, et pourquoi
+
+1. **eslint-plugin-sonarjs 4.2.2 → 4.2.3** (et aria-query 5.3.2, qu'il
+   ajoute) : porte la majeure minimatch 10 → 11 sous SonarJS. Lot à part, avec
+   `tests/test_failles_l28.py` et `2026-12-failles.md` à mettre à jour
+   (déjà proposé dans cette note de décembre).
+2. **Tous les autres paquets de la fiche** (Babel, Rollup, typescript-eslint,
+   Vue, Volar, eslint, reka-ui, @lucide/vue, cacheable, hashery, hookified,
+   qified, vscode-*…) : la demande de cette passe est la seule correction de la
+   revue, par le plus petit changement ; la montée complète avait rendu la porte
+   rouge (fiche : `verify --gate d33bc62`). Sonde du 01-01 hors du dépôt
+   (`npm update --package-lock-only` sur une copie de `package.json` et du
+   verrou, 103 paquets changés), comparée au verrou actuel par `_major_changes`
+   de `tests/test_failles_l28.py` : elle change cinq majeures servies, donc elle
+   ne passe pas telle quelle —
+   - minimatch sous SonarJS 10.2.6 → 11.0.33 ;
+   - hashery 1.5.1 → 3.0.6 ;
+   - hookified 1.15.1 → 3.3.1, et la copie sous qified 2.2.0 → 3.3.1 ;
+   - vscode-jsonrpc 10.0.0 → 8.2.0 (une descente).
+
+   Elle sert aussi des préversions (@volar/* 2.4.30 → 2.5.0-alpha.3) et
+   redescend vscode-languageserver-protocol et -types de 3.18.5 à 3.17.5. Les
+   versions du registre ont déjà bougé depuis la fiche (reka-ui 2.13.2 au lieu
+   de 2.12.0, typescript-eslint 8.79.0 au lieu de 8.77.0). La montée des
+   mineures et correctifs est donc à refaire paquet par paquet, en écartant ces
+   chaînes : non faite ici, décision demandée au lead.
+3. **@isaacs/nonrecursive-glob-match** (écarté par la fiche, conflit de
+   bornes) : laissé à 1.1.14. La sonde le monterait à 1.1.15 avec minimatch
+   11.0.33 ; il suit la montée du point 2.
+
+## Failles
+
+`npm audit` du 01-01 dans `frontend/` : 0 critique, 0 haute, **2 modérées**
+(inchangé, la cible (0, 0, 0) de la fiche n'est pas tenue) :
+GHSA-g3hv-75wg-m249 et GHSA-c859-jr93-m5j4, minimatch 10.2.6 sous
+eslint-plugin-sonarjs, développement seulement, sans correctif en 10.x —
+justifiées dans `2026-12-failles.md`.
+
+Alertes Dependabot : `gh` est absent de cette session, la liste ouverte n'a pas
+été relue : **état inconnu ici**. Dernier rapprochement connu : les 2 hautes
+(n° 3 et 5, cross-spawn) de `2026-12-failles.md`, corrigées par le verrou
+(7.1.2, inchangé).
+
+## Contrôles joués
+
+- Majeures avant/après, copies imbriquées supprimées comprises :
+  `test_no_major_change_since_the_lock_before_the_lot` vert ; le verrou est
+  identique à celui de main (`git diff main -- frontend/package-lock.json` vide).
+- `npm ci --ignore-scripts` sur une copie du verrou, sans `--force` ni
+  `--legacy-peer-deps` : code 0.
+- Prochaine montée simulée en mémoire sur le vrai verrou, avec les gardes de
+  `tests/test_failles_l28.py` (`_fixed`, `_major_changes`) : un correctif
+  (minimatch 11.0.33, cross-spawn 7.1.3) laisse tout vert ; une version
+  vulnérable (cross-spawn 7.1.0) fait rougir le plancher ; une majeure
+  (minimatch 12.0.0, cross-spawn 8.0.0) passe le plancher mais fait rougir la
+  comparaison des majeures — voulu par L28 (majeure = lot à part), non changé
+  par cette passe.
+- MapLibre, OpenLayers, GeoServer : absents du projet, rien à noter.
+- Non joué dans la session : la suite entière, le build et ESLint (la porte de
+  fin les joue ; aucun fichier de code ni de verrou ne diffère de main).
