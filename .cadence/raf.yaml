@@ -324,6 +324,12 @@ lots:
     notes:
       - { date: 2026-12-30, text: "ouvrir un lot pour monter soupsieve de 2.10 à >=4.0.0 et confirmer que les 2 hautes de Dependabot (liste illisible ici, sans accès GitHub) sont bien les siennes ? Recommandation : oui, les 596 tests d'origine passent avec 4.1.6. " }
       - { date: 2026-12-30, text: "garder minimatch 10.2.6 sous eslint-plugin-sonarjs laisse 2 modérées à npm audit (GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4) et peut laisser ouvertes les alertes Dependabot non hautes qui les visent (numéros non lus ici) ; ouvrir un lot pour `npm audit fix` (SonarJS 4.2.3, minimatch 10 → 11) et un pour soupsieve >= 4.0.0 ? Recommandation : oui pour les deux, essais verts (audit à 0, ESLint à 31 constats). " }
+  - id: L30
+    title: Monter les mineures et correctifs npm, paquet par paquet, sans changer de majeure imbriquée (décision du lead, suite de L18)
+    status: todo
+    estimate: 1
+    after: [ L18 ]
+    created: 2027-01-01
 acknowledged:
   - { sha: 2451f61971a86025ad35b3fc833393a169f87b47, subject: "plan: visible: true sur les lots « Revue UX — » (règle raf check de cadence L271)", date: 2026-10-23, reason: "plan seul : pose visible: true sur les revues UX, cite un lot du dépôt cadence" }
   - { sha: 0e0502c8025fe78d3c5953d7940013fede6a736d, subject: "config: la documentation suit le code (docs.sync) et l'étude de cas du projet est déclarée (docs.articles) — outillage cadence, lead 24-10", date: 2026-10-24, reason: "réglage d'outillage cadence (docs.sync, docs.articles), pas un lot du projet — lead 24-10" }
