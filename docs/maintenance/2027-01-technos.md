@@ -101,16 +101,19 @@ Alertes Dependabot : `gh` est absent de cette session, la liste ouverte n'a pas
   reformater les 55 fichiers (`ruff format .`), un changement sans rapport avec
   la correction de revue demandée ; le reste relève de l'outil (lecture de la
   sortie de ruff 0.17 par la porte) ou du `ruff` installé sur l'hôte. Décision
-  demandée au lead. Aucune base `.cadence/analyse/format-ruff.json` n'est
-  versionnée ; celle que l'essai a écrite a été retirée (la base est au lead).
+  demandée au lead. La base que l'essai avait écrite a été retirée ;
+  depuis, la base `.cadence/analyse/format-ruff.json` est versionnée (section
+  suivante).
 
 ## Décisions du lead et porte rejouée (01-01, après la question)
 
-- Contrôle de format : le `ruff` du PATH de la machine est ramené à 0.15.14 ; la
-  lecture de la sortie de ruff 0.17 est corrigée dans cadence (son lot L1387).
-  Rien n'est reformaté dans ce dépôt et aucune base `format-ruff.json` n'est
-  versionnée par ce lot (celle que l'analyse réécrit à chaque passage a été
-  retirée).
+- Contrôle de format : le `ruff` du PATH de la machine de la porte est ramené à
+  0.15.14 ; la lecture de la sortie de ruff 0.17 est à corriger dans cadence
+  (L1387, à venir : sans commit à la revue du 01-01). D'ici là, sur Big-Blue
+  (ruff 0.17.6), `cadence analyse --contre main` sort en code 2. Rien n'est
+  reformaté dans ce dépôt ; la base `.cadence/analyse/format-ruff.json` est
+  versionnée par le dernier commit du lot (`deb8f87`, 55 fichiers gelés) : elle
+  est à garder.
 - Porte rejouée telle quelle, dépôt inchangé, charge de la machine 4,3 :
   `cadence analyse --contre main` code 0 (ruff 23 gelées, eslint 31, vue-tsc 0,
   format-ruff 55, rien n'empire) ; `.venv/bin/ruff check .` vert ;

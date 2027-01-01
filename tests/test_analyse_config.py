@@ -14,9 +14,11 @@ Ce que le test garde :
 from __future__ import annotations
 
 import json
+import re
 import tomllib
 from pathlib import Path
 
+import pytest
 import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -166,3 +168,38 @@ def test_frontend_baselines_are_frozen():
         baseline = ROOT / ".cadence" / "analyse" / f"{name}.json"
         assert baseline.is_file(), baseline
         json.loads(baseline.read_text(encoding="utf-8"))
+
+
+# --- Ce que la note de janvier et la carte disent du contrôle de format ------------------------------
+# Données : les vrais fichiers du dépôt. Scénarios : revue de L18 du 2027-01-01
+# (.cadence/revues/jobmail-assistant-L18.md du registre parent, défauts 1 et 2).
+
+FORMAT_BASELINE = ROOT / ".cadence" / "analyse" / "format-ruff.json"
+FORMAT_DOCS = ("docs/maintenance/2027-01-technos.md", ".cadence/carte.md")
+
+
+def _flat(path: str) -> str:
+    """Texte sans accents graves ni retours à la ligne : une phrase coupée par la mise en page reste trouvable."""
+    return " ".join((ROOT / path).read_text(encoding="utf-8").replace("`", "").split())
+
+
+@pytest.mark.parametrize("path", FORMAT_DOCS)
+def test_docs_do_not_deny_the_versioned_format_baseline(path):
+    assert FORMAT_BASELINE.is_file()
+    text = _flat(path)
+    denials = re.findall(r"(?:aucune|pas de) base (?:\S*/)?format-ruff(?:\.json)?", text, re.IGNORECASE)
+    assert denials == [], f"{path} nie une base versionnée"
+    assert "base .cadence/analyse/format-ruff.json est versionnée" in text
+
+
+@pytest.mark.parametrize("path", FORMAT_DOCS)
+def test_docs_give_the_commit_of_the_ruff_017_fix_or_say_it_is_to_come(path):
+    """Chaque mention de L1387 (lot de cadence) porte « à venir », ou le sha du commit une fois livré."""
+    text = _flat(path)
+    mentions = re.findall(r"L1387\b.{0,20}", text)
+    assert mentions, f"{path} ne dit pas où en est la lecture de ruff 0.17"
+    for mention in mentions:
+        assert re.match(r"L1387, (?:à venir|commit [0-9a-f]{7,40})\b", mention), f"{path} : {mention!r}"
+        if "à venir" in mention:
+            assert "corrigée dans cadence" not in text, path
+            assert "Big-Blue (ruff 0.17.6)" in text, f"{path} ne dit pas où l'analyse reste rouge"
