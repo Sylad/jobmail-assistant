@@ -197,13 +197,14 @@ lots:
     status: todo
     estimate: 0.5
     every: 30
+    last: 2027-01-01
+    passed: { at: 2027-01-01T13:01:30.549Z }
     created: 2026-11-16
-    started: 2026-11-17
-    review: { date: 2026-11-17, verdict: "conforme : 1re revue bloquante (ruff 0.17 : 101 constats, note fausse) corrigée par 8bb390b — règles ruff figées aux défauts de 0.15, bornes soupsieve<3 et websockets<17 dans pyproject.toml, note rectifiée ; relu par le lead", commit: 8bb390be2fbb084247bba3b9298a5572beeb4888 }
     notes:
       - { date: 2026-12-31, text: "rouvert (était done) : maintenance : porte rouge ou faille sans correctif automatique" }
       - { date: 2027-01-01, text: "Décision prise d'office (recommandation du run), à tenir pour acquise en revue : DÉCISION-LEAD : (1) la porte est rouge sur format-ruff sans que le lot y soit pour quelque chose : faut-il reformater les 55 fichiers Python du dépôt (ruff format .) dans ce lot ? Recommandation : non, corriger la lecture de la sortie de ruff 0.17 par la porte (ou y installer un ruff qui écrit « Would reformat: »), puis figer la base format-ruff ; le reformatage serait un lot à part. (2) faut-il refaire dans L18 la montée des mineures et correctifs (aucun paquet monté, npm audit reste à 2 modérées) ? Recommandation : oui, dans une passe à part, paquet par paquet, en écartant les chaînes qui changent une majeure servie (eslint-plugin-sonarjs 4.2.3 et minimatch 11, hashery 3, hookified 3, vscode-jsonrpc 8, préversions @volar) ; en attendant, épingler eslint-plugin-sonarjs à 4.2.2 dans frontend/package.json éviterait que la prochaine passe automatique refasse ce patch." }
       - { date: 2027-01-01, text: "Décision prise d'office (recommandation du run), à tenir pour acquise en revue : DÉCISION-LEAD : faut-il refaire dans L18 la montée des mineures et correctifs (aucun paquet monté ici, npm audit reste à 2 modérées) ? Recommandation : oui, dans une passe à part, paquet par paquet, en écartant les chaînes qui changent une majeure servie (eslint-plugin-sonarjs 4.2.3 et minimatch 11, hashery 3, hookified 3, vscode-jsonrpc 8, préversions @volar), et ouvrir le lot « minimatch 11 sous SonarJS » avec son test et sa note ; en attendant, épingler eslint-plugin-sonarjs à 4.2.2 dans frontend/package.json éviterait que la prochaine passe automatique refasse ce patch." }
+      - { date: 2027-01-01, text: passage du 2027-01-01 terminé, pass: "revue 2026-11-17 « conforme : 1re revue bloquante (ruff 0.17 : 101 constats, note fausse) corrigée par 8bb390b — règles ruff figées aux défauts de 0.15, bornes soupsieve<3 et websockets<17 dans pyproject.toml, note rectifiée ; relu par le lead » (commit 8bb390b) ; revue 2027-01-01 « conforme : revue auto 02fa00337fecec2c44a099f770e78ce4eea0cb9e (.cadence/revues/jobmail-assistant-L18.md), reporté sur main deb8f87 » (commit deb8f87)" }
   - id: L19
     title: "Revue UX — bonnes pratiques d'une appli web standard (D-13 du registre parent) : chaque page en vrai navigateur à 390 et 1440 px, au clavier, contre WCAG 2.2 AA, les heuristiques de Nielsen et la skill interface-utilisable (tailles de texte en rem ≥ 12 px, cibles ≥ 24 px, contrastes, focus visible, états vides et d'erreur) ; constats mesurés, sous-lots proposés"
     status: done
