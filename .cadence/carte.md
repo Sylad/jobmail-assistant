@@ -59,5 +59,7 @@
 - Décisions du lead (01-01) : ruff du PATH de la machine de la porte ramené à 0.15.14 ; lecture de ruff 0.17 à corriger dans cadence (L1387, à venir : sans commit à la revue du 01-01), donc `cadence analyse` reste rouge (code 2) sur Big-Blue (ruff 0.17.6) ; rien reformaté ; la base `.cadence/analyse/format-ruff.json` est versionnée (`deb8f87`, 55 fichiers gelés), à garder ; porte rejouée verte ; montée des mineures dans un lot à part ; eslint-plugin-sonarjs non épinglé.
 
 ## Note de janvier remise d'accord avec le dépôt (L32, 2027-01-01)
-- Aucun écran touché. La note `docs/maintenance/2027-01-technos.md` et la section L18 ci-dessus disent la base de formatage présente et la lecture de ruff 0.17 pas encore livrée ; gardé par deux tests de `tests/test_analyse_config.py`.
-- Quand le lot de cadence sera livré, remplacer « à venir » par « commit <sha> » dans les deux fichiers : le test accepte les deux formes.
+- Aucun écran touché. Dans la note `docs/maintenance/2027-01-technos.md` et la ligne « Décisions du lead (01-01) » ci-dessus : état de la base de formatage et de la lecture de ruff 0.17, gardé par `tests/test_analyse_config.py`.
+- Quand le lot de cadence sera livré, réécrire la phrase entière dans les deux passages : « corrigée dans cadence (L1387, commit <sha>) », sans « à venir », « sans commit » ni « code 2 » ; le test refuse une phrase à moitié mise à jour.
+- Non vérifié : `git log --all --grep L1387` dans le dépôt de cadence (commande refusée par le garde de la session) ; « à venir » repose sur la revue du 01-01, datée dans le texte. Au lead de la jouer.
+- Relecture unique par sous-agent neuf : 4 défauts rendus, 4 corrigés (consigne ci-dessus, tests trop lâches ou trop stricts) ; tests ciblés seulement, suite entière laissée à la porte. Verrou et dépendances non touchés ; mineurs de L18 laissés.

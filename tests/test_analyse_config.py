@@ -175,31 +175,71 @@ def test_frontend_baselines_are_frozen():
 # (.cadence/revues/jobmail-assistant-L18.md du registre parent, défauts 1 et 2).
 
 FORMAT_BASELINE = ROOT / ".cadence" / "analyse" / "format-ruff.json"
-FORMAT_DOCS = ("docs/maintenance/2027-01-technos.md", ".cadence/carte.md")
+# Fichier → passage daté qui rend les décisions du lead (début, fin) : le reste de la carte grandit à chaque lot.
+FORMAT_DOCS = {
+    "docs/maintenance/2027-01-technos.md": ("## Décisions du lead", "- Porte rejouée"),
+    ".cadence/carte.md": ("- Décisions du lead (01-01)", "; porte rejouée"),
+}
 
 
-def _flat(path: str) -> str:
-    """Texte sans accents graves ni retours à la ligne : une phrase coupée par la mise en page reste trouvable."""
-    return " ".join((ROOT / path).read_text(encoding="utf-8").replace("`", "").split())
+def _flat(text: str) -> str:
+    """Sans accents graves ni retours à la ligne : une phrase coupée par la mise en page reste trouvable."""
+    return " ".join(text.replace("`", "").split())
+
+
+def _decisions(path: str) -> str:
+    start, end = FORMAT_DOCS[path]
+    text = _flat((ROOT / path).read_text(encoding="utf-8"))
+    return text[text.index(start) :].split(end)[0]
+
+
+def _baseline_is_told(passage: str, versioned: bool) -> bool:
+    return ("la base .cadence/analyse/format-ruff.json est versionnée" in passage) == versioned
+
+
+def _ruff_017_is_told(passage: str) -> bool:
+    """Deux formes admises : à venir (et l'analyse rouge sur Big-Blue), ou corrigée avec le sha du commit."""
+    if "à corriger dans cadence (L1387, à venir" in passage:
+        return "corrigée" not in passage and "code 2" in passage and bool(re.search(r"Big-Blue \(ruff [\d.]+\)", passage))
+    delivered = re.search(r"corrigée dans cadence \(L1387, commit [0-9a-f]{7,40}\)", passage)
+    stale = ("à corriger", "à venir", "sans commit", "code 2")
+    return bool(delivered) and not any(words in passage for words in stale)
 
 
 @pytest.mark.parametrize("path", FORMAT_DOCS)
-def test_docs_do_not_deny_the_versioned_format_baseline(path):
-    assert FORMAT_BASELINE.is_file()
-    text = _flat(path)
-    denials = re.findall(r"(?:aucune|pas de) base (?:\S*/)?format-ruff(?:\.json)?", text, re.IGNORECASE)
-    assert denials == [], f"{path} nie une base versionnée"
-    assert "base .cadence/analyse/format-ruff.json est versionnée" in text
+def test_docs_tell_whether_the_format_baseline_is_versioned(path):
+    versioned = FORMAT_BASELINE.is_file()
+    passage = _decisions(path)
+    assert _baseline_is_told(passage, versioned), passage
+    if versioned:
+        text = _flat((ROOT / path).read_text(encoding="utf-8"))
+        assert not re.search(r"(?:aucune|pas de) base (?:\S*/)?format-ruff", text, re.IGNORECASE), path
+    # L'inverse du vrai texte est refusé, et la base retirée demande une autre phrase.
+    assert not _baseline_is_told(passage.replace("est versionnée", "n'est pas versionnée"), True)
+    assert not _baseline_is_told("la base .cadence/analyse/format-ruff.json est versionnée", False)
 
 
 @pytest.mark.parametrize("path", FORMAT_DOCS)
 def test_docs_give_the_commit_of_the_ruff_017_fix_or_say_it_is_to_come(path):
-    """Chaque mention de L1387 (lot de cadence) porte « à venir », ou le sha du commit une fois livré."""
-    text = _flat(path)
-    mentions = re.findall(r"L1387\b.{0,20}", text)
-    assert mentions, f"{path} ne dit pas où en est la lecture de ruff 0.17"
-    for mention in mentions:
-        assert re.match(r"L1387, (?:à venir|commit [0-9a-f]{7,40})\b", mention), f"{path} : {mention!r}"
-        if "à venir" in mention:
-            assert "corrigée dans cadence" not in text, path
-            assert "Big-Blue (ruff 0.17.6)" in text, f"{path} ne dit pas où l'analyse reste rouge"
+    passage = _decisions(path)
+    assert _ruff_017_is_told(passage), passage
+
+
+@pytest.mark.parametrize(
+    ("passage", "told"),
+    [
+        ("à corriger dans cadence (L1387, à venir) ; code 2 sur Big-Blue (ruff 0.17.6)", True),
+        ("à corriger dans cadence (L1387, à venir) ; code 2 sur Big-Blue (ruff 0.17.8)", True),
+        ("à corriger dans cadence (L1387, à venir) ; code 0 sur Big-Blue (ruff 0.17.6)", False),
+        ("à corriger dans cadence (L1387, à venir) ; code 2", False),
+        ("à corriger dans cadence (L1387, à venir), corrigée ; code 2 sur Big-Blue (ruff 0.17.6)", False),
+        ("réparée dans cadence (L1387, à venir) ; code 2 sur Big-Blue (ruff 0.17.6)", False),
+        ("corrigée dans cadence (son lot L1387)", False),
+        ("corrigée dans cadence (L1387, commit abc1234)", True),
+        ("corrigée dans cadence (L1387, commit abc1234) ; code 2 sur Big-Blue (ruff 0.17.6)", False),
+        ("à corriger dans cadence (L1387, commit abc1234 : sans commit à la revue du 01-01)", False),
+    ],
+)
+def test_ruff_017_wording_rule(passage, told):
+    """Règle de rédaction seule (phrases de la note et leurs variantes) : chaque garde tombe si on la casse."""
+    assert _ruff_017_is_told(passage) is told
